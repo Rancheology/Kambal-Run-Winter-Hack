@@ -1,0 +1,16 @@
+.env*
+!.env.example
+.secrets/
+.aws-sam/
+node_modules/
+out/
+.next/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.claude/worktrees/
+frontend/test-results/
+frontend/playwright-report/
+*.zip

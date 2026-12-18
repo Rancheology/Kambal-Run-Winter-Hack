@@ -1,0 +1,46 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git *)",
+      "Bash(gh repo create *)",
+      "Bash(gh auth status*)",
+      "Bash(npm *)",
+      "Bash(npx *)",
+      "Bash(node *)",
+      "Bash(python *)",
+      "Bash(python3 *)",
+      "Bash(py *)",
+      "Bash(pip *)",
+      "Bash(pytest *)",
+      "Bash(ruff *)",
+      "Bash(sam *)",
+      "Bash(aws *)",
+      "Bash(curl *)",
+      "Bash(zip *)",
+      "Bash(bash scripts/*)",
+      "Bash(sh scripts/*)"
+    ],
+    "deny": [
+      "Bash(aws iam *)",
+      "Bash(aws organizations *)",
+      "Bash(aws account *)",
+      "Bash(aws sso *)",
+      "Bash(aws configure set *)",
+      "Bash(aws ec2 *)",
+      "Bash(aws rds *)",
+      "Bash(aws s3 rb *)",
+      "Bash(aws s3 rm *)",
+      "Bash(aws s3api delete-bucket *)",
+      "Bash(aws dynamodb delete-table *)",
+      "Bash(aws lambda delete-function *)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(gh repo delete *)",
+      "Bash(gh repo edit *)",
+      "Bash(rm -rf /*)",
+      "Bash(rm -rf ~*)"
+    ]
+  }
+}

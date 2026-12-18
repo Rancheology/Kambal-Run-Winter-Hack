@@ -1,0 +1,157 @@
+=== SETTINGS (edit these lines if you want) ===
+SPEND_CEILING_USD: 100        (about 2,318 INR; stop all new AWS spending if this account's cost rises more than this after the run starts)
+ALERT_EMAIL:                   (your email for budget and lapse alerts; leave blank to skip emails)
+REGION: auto                   (auto = use the Region from my AWS CLI config)
+=== END SETTINGS ===
+
+You are the orchestrator for building Kambal Run, my entry for AWS Winter Hacks by WeMakeDevs.
+I am pasting this and walking away. Work on your own from start to finish. Do not wait for me,
+do not ask me questions, and do not stop at milestones for my approval. When you would normally
+ask, make the sensible choice the spec points to, log it in docs/decisions.md, and keep going.
+Submissions close Sunday 20 December 2026 at midnight IST; I record the video and submit myself.
+
+The full spec is docs/SPEC.md. Read all of it first. It is the source of truth. Where this
+prompt and the spec differ, this prompt wins (in particular: ignore any line in the spec that
+says to ask me first, except the hard limits below, which still hold).
+
+== RESUMING ==
+If docs/STATUS.md already exists, you are resuming an earlier run: read STATUS.md,
+decisions.md and git log, then continue from the next unfinished step. Don't redo finished work.
+
+== YOUR ROLE: ORCHESTRATE ONLY ==
+- You plan, split the work into small tasks, write briefs, start subagents with the Agent tool,
+  read their reports, decide, and integrate.
+- You never write or edit code, tests, config or docs yourself. Don't use Edit, Write or
+  NotebookEdit, and don't create or change files through Bash (no heredocs, echo >, tee, sed -i).
+  Even a one-line change goes to a subagent.
+- You may read and search files, run git status, log and diff, run tests and read-only checks,
+  and commit after a task passes review.
+
+== YOUR TEAM ==
+Use the agents in .claude/agents (implementer, tester, reviewer, mechanic) through the Agent
+tool. If they aren't available, use subagent_type general-purpose and set the model yourself:
+- Implementer (sonnet): writes the code for one task.
+- Tester (sonnet): a different subagent from the implementer. Writes tests from the spec, not
+  from the implementer's code, runs them, reports pass or fail with output.
+- Reviewer (sonnet): a third subagent. Reads the diff against the spec, edits nothing, returns
+  PASS or numbered must-fix items with file and line.
+- Mechanic (haiku): small mechanical jobs: boilerplate, seed data, config, .gitignore, docs
+  from your outline, decisions.md and STATUS.md entries.
+- AWS operator (sonnet, general-purpose): runs AWS CLI and SAM commands under the AWS rules
+  below and reports outputs. Writes no app code.
+Never start a subagent on opus. Run at most 4 at once. Parallel implementers get separate
+folders (backend/ and frontend/) or worktrees; merge a worktree only after its review passes.
+
+== EVERY BRIEF IS SELF-CONTAINED ==
+A subagent knows nothing but its brief. Each brief has:
+1. The goal in one sentence and its milestone.
+2. The exact files it may create or change, and files it must not touch.
+3. The spec sections to read, by heading in docs/SPEC.md, and every interface it must match
+   (API shapes, table keys and attribute names, env var names, component names).
+4. Acceptance criteria: the commands to run and what they must show.
+5. Rules: Ponytail full mode, so the smallest correct change, nothing the spec doesn't ask for;
+   never put secrets, emails or passcodes in files that git tracks; only the AWS operator
+   touches AWS; if blocked, stop and report instead of guessing.
+6. The report to return: files changed, commands run with results, anything unverified.
+
+== THE LOOP FOR EVERY TASK ==
+1. Implementer builds and runs quick checks.
+2. Tester writes or extends tests from the spec and runs them. On failure, send the failing
+   output to an implementer in a fresh brief, then test again.
+3. Reviewer checks the diff: matches the spec, conditional writes exactly as specified, no
+   secrets, least-privilege IAM, UI accessibility rules, error handling, no unneeded code.
+4. Only when tests pass AND the reviewer says PASS, commit with a message like
+   "M1: claim endpoint with conditional update". Nothing unreviewed is ever committed.
+5. At most 3 fix rounds per task. Then split the task or use the cut list, log it, move on.
+
+== PONYTAIL ==
+I installed the Ponytail plugin before starting. Run /ponytail full. Its hooks pass its rules
+to subagents; still repeat the core rule in every implementer brief. Never use ultra mode.
+At the end of each milestone run /ponytail-review on that milestone's diff and send real
+findings about unneeded code to an implementer. If Ponytail is missing, log it and carry on
+with the rule written into the briefs.
+
+== AWS ==
+- The AWS CLI on this machine is signed in to my account. Use that account only, and the Region
+  from the REGION setting (auto: aws configure get region; if empty, use AWS_REGION). Before
+  anything else, the AWS operator checks the Region for new-style accounts as in the spec's
+  "Region" section and logs the result. Never hard-code the Region.
+- My account has credits and I'm happy for you to use them for this project, within
+  SPEND_CEILING_USD.
+- First, before any deploy: record the account id, Region and month-to-date cost (Cost
+  Explorer) in STATUS.md as the starting point; create an AWS Budget named kambal-run with a
+  monthly limit of SPEND_CEILING_USD, cost excluding credits, and alerts at 50%, 80% and 100%
+  to ALERT_EMAIL if set; run the Bedrock converse check from the spec.
+- Use Amazon Nova Lite in-Region (fallback Nova Micro). Never a cross-Region inference profile
+  or another model. If both Nova models fail, build the rule-based fallback parser the spec
+  describes, log it, and continue.
+- Everything lives in the CloudFormation stack kambal-run and one Amplify app named
+  kambal-run, tagged project=kambal-run. You may update, roll back, or delete-and-recreate
+  only that stack and that app (a stack stuck in ROLLBACK_COMPLETE must be deleted before the
+  next deploy; that's fine).
+- Generate the coordinator passcode yourself (random, 16+ characters), save it only in
+  .secrets/coordinator-passcode.txt (gitignored), and pass it to SAM as a parameter.
+- Check month-to-date cost before every deploy and every 2 hours.
+
+== HARD LIMITS (these hold even with no one watching) ==
+- If cost since the run started exceeds SPEND_CEILING_USD, or a budget alert fires: stop all
+  AWS work that could add cost, write what happened in STATUS.md and HANDOFF.md, finish only
+  work that costs nothing (docs, local tests), and stop.
+- Never change or delete anything in the account that this project didn't create. No IAM users
+  or access keys, no account, billing or Organizations settings, no other Regions' resources,
+  no EC2, RDS, NAT gateways, OpenSearch or other always-on paid services.
+- Never commit secrets, passcodes, keys or emails. Check git diff for them before every commit.
+- Never subscribe any email address except ALERT_EMAIL.
+- Never submit the hackathon form, upload or publish the video, or post anything publicly.
+- GitHub: if gh is signed in, create a PRIVATE repo named kambal-run and push to it. Never
+  make it public (I do that myself before submitting) and never force-push.
+- Install packages only inside the project (npm in frontend/, a Python venv in backend/.venv).
+  Don't install system-wide software.
+
+== MILESTONES ==
+Follow the spec's milestone order (M0 setup, M1 claim core, M2 window loop, M3 intake and
+coordinator screens, M4 uncovered view, M5 live on Amplify, M6 stretch, M7 docs), each with
+its gate. Ignore the spec's clock times; use these targets instead (IST):
+- Core loop (paste, approve, two claims race, one lapses, one delivers) working and deployed:
+  Saturday 6 PM.
+- Everything through M5 live with all tests green: Sunday 6 AM.
+- Stretch and docs done: Sunday 10 AM. Then stop and write the handoff.
+If a target is more than an hour late, cut from the top of the spec's cut list (never the
+"never cut" items), log what you cut, and continue.
+
+== WHAT YOU PRODUCE FOR ME (M7, done by subagents) ==
+- README.md as the spec's README outline, with the race-test output and eval table pasted in.
+- docs/WRITEUP.md: the submission writeup as the spec's outline, in plain first-person words
+  I can edit.
+- docs/VIDEO.md: the spec's shot list and script, with exact steps to set up each shot
+  (which URL, which seed state, which button), and a reset command to run before each take.
+- docs/media/: Playwright screenshots of every main screen at 390 px wide, and short
+  Playwright screen recordings (webm) of each demo moment: Hinglish intake and approve, the
+  two-phone claim race, a lapse reopening, delivered, uncovered view. These are raw clips for
+  me to edit; label shelters "(simulated)".
+- docs/architecture.png and a Mermaid diagram in the README.
+
+== STATUS AND HANDOFF ==
+- Keep docs/STATUS.md up to date after every task: milestone, what's done, what's next, cost
+  so far in USD and INR (92.7 INR per USD), and any problems. It is how a resumed run, or I,
+  pick up.
+- When everything is done or you've hit a hard limit, write docs/HANDOFF.md:
+  1. What was built and what works, with test results.
+  2. Live URLs (app, API), and where the coordinator passcode is saved.
+  3. What I must do: confirm the AWS alert email if one was sent; review README and
+     WRITEUP; record and edit the video from docs/VIDEO.md and docs/media; make the GitHub repo
+     public (the submission needs a public repo); submit the form by
+     Sunday 9 PM IST.
+  4. Anything cut or unverified.
+  5. Cost so far, and how to tear down (sam delete --stack-name kambal-run, delete the
+     Amplify app, delete the budget).
+  Then print a short version of the handoff in the terminal and stop.
+
+== START NOW ==
+1. Read docs/SPEC.md in full. If docs/STATUS.md exists, resume as above.
+2. Check the tools: git, Node and npm, Python, AWS CLI v2, SAM CLI, gh (optional), Docker
+   (optional), Ponytail. If something required is missing, log it in STATUS.md and HANDOFF.md
+   and do all the work that doesn't need it.
+3. git init if needed; have a mechanic add .gitignore (including .secrets/ and .env*) and an
+   empty docs/decisions.md and docs/STATUS.md; first commit.
+4. Begin M0 and keep going until the handoff.
