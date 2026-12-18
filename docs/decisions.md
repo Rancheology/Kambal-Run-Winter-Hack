@@ -9,3 +9,11 @@ Short log of choices made during the autonomous build. Newest last.
 - 2026-12-19 04:57 IST: Spend ceiling is 100 USD (from the prompt settings, overriding the spec's 25 USD default). The AWS budget `kambal-run` uses 100 USD.
 - 2026-12-19 04:57 IST: Implementers run in git worktrees (their agent file sets isolation: worktree). Tester and reviewer work in the same worktree; the orchestrator commits there after PASS and merges into main.
 - 2026-12-19 04:57 IST: Bootstrap and status/doc updates by the mechanic that hold no code are checked by the orchestrator reading the diff, not by the reviewer subagent.
+- 2026-12-19 05:00 IST: Needs store shelterName and shelterArea (copied at approval) so need reads need no join. Documented in docs/API.md.
+- 2026-12-19 05:00 IST: GET /uncovered is built with the M1 Api routes (same handler file); its page is built with the coordinator pages.
+- 2026-12-19 05:00 IST: No owner tag in template.yaml (it would put a personal name in git); the operator passes owner at deploy time with --tags.
+- 2026-12-19 05:10 IST: strands-agents pulls mcp, which needs pywin32 on Windows, so a Windows-host pip resolve fails for the Linux layer. Both requirements files are uv-locked for x86_64-manylinux2014 / py3.13 and `sam build` runs with PIP_NO_DEPS=1. Docker's daemon is not running, so no container build.
+- 2026-12-19 05:15 IST: Intake Agent uses callback_handler=None so Strands never prints model output (which could echo the caretaker's message) to CloudWatch.
+- 2026-12-19 05:16 IST: moto does not serialise conditional UpdateItem across threads; the local race test wraps moto's update_item in a lock to emulate DynamoDB's per-item atomicity. The deployed race.py is the real proof.
+- 2026-12-19 05:20 IST: The coordinator passcode screen verifies the key by POSTing /needs with an empty body (401 wrong key, 400 right key), so no extra auth endpoint is needed.
+- 2026-12-19 05:20 IST: The coordinator board stays one column (the layout's 720 px column); the spec's two-column board from 1024 px is optional and skipped.
