@@ -194,7 +194,7 @@ Resources:
       Policies:
         - Statement:
             - Effect: Allow
-              Action: dynamodb:UpdateItem
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
               Resource: !GetAtt Table.Arn
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt AlertsTopic.TopicName
@@ -235,24 +235,32 @@ Resources:
     Properties:
       LogGroupName: !Sub /aws/lambda/${ApiFunction}
       RetentionInDays: 7
+      Tags:
+        - {Key: project, Value: kambal-run}
 
   IntakeFunctionLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub /aws/lambda/${IntakeFunction}
       RetentionInDays: 7
+      Tags:
+        - {Key: project, Value: kambal-run}
 
   ClaimStartFunctionLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub /aws/lambda/${ClaimStartFunction}
       RetentionInDays: 7
+      Tags:
+        - {Key: project, Value: kambal-run}
 
   LapseFunctionLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub /aws/lambda/${LapseFunction}
       RetentionInDays: 7
+      Tags:
+        - {Key: project, Value: kambal-run}
 
 Outputs:
   ApiUrl:

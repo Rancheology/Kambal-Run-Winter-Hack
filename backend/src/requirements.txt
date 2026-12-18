@@ -1,2 +1,14 @@
+# Regenerate: printf "pydantic==2.14.4\npython-ulid==4.2.0\n" | uv pip compile --python-platform x86_64-manylinux2014 --python-version 3.13 - -o src/requirements.txt; build with PIP_NO_DEPS=1
+annotated-types==0.8.0
+    # via pydantic
 pydantic==2.14.4
+pydantic-core==2.50.5
+    # via pydantic
 python-ulid==4.2.0
+typing-extensions==4.16.0
+    # via
+    #   pydantic
+    #   pydantic-core
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via pydantic
