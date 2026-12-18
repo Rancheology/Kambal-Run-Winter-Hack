@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from ulid import ULID
 
 from common import auth, timeutil
+from common.claims import DELIVERED, LAPSE, SFN_IGNORED, need_key, transition
 from common.db import sfn, table
 from common.models import ApproveRequest, ClaimRequest, DeliveredRequest
 from common.responses import error, ok, public_claim, public_need
@@ -17,23 +18,6 @@ CLAIM = (
     "SET remaining = remaining - :q, pending = pending + :q, claims.#c = :claim",
     "attribute_exists(pk) AND remaining >= :q",
 )
-DELIVERED = (
-    (
-        "SET pending = pending - :q, delivered = delivered + :q, "
-        "claims.#c.#s = :delivered, claims.#c.deliveredAt = :now"
-    ),
-    "claims.#c.#s = :claimed",
-)
-LAPSE = (
-    (
-        "SET pending = pending - :q, remaining = remaining + :q, "
-        "claims.#c.#s = :lapsed, claims.#c.lapsedAt = :now"
-    ),
-    "claims.#c.#s = :claimed",
-)
-SFN_IGNORED = {"TaskTimedOut", "InvalidToken", "TaskDoesNotExist"}
-
-
 class BadRequest(Exception):
     pass
 
@@ -46,27 +30,6 @@ def _body(event, model):
         return model.model_validate(json.loads(raw))
     except (ValueError, ValidationError) as e:
         raise BadRequest from e
-
-
-def _need_key(need_id):
-    return {"pk": f"NEED#{need_id}", "sk": "META"}
-
-
-def _transition(expr, need_id, claim_id, qty, new_status, now):
-    """Delivered or Lapse update; raises ConditionalCheckFailedException if not CLAIMED."""
-    return table().update_item(
-        Key=_need_key(need_id),
-        UpdateExpression=expr[0],
-        ConditionExpression=expr[1],
-        ExpressionAttributeNames={"#c": claim_id, "#s": "status"},
-        ExpressionAttributeValues={
-            ":q": qty,
-            ":claimed": "CLAIMED",
-            ":now": timeutil.iso(now),
-            new_status[0]: new_status[1],
-        },
-        ReturnValues="ALL_NEW",
-    )["Attributes"]
 
 
 def _night_needs(night):
@@ -102,7 +65,7 @@ def post_needs(event, now):
         need_id = str(ULID())
         deadline = timeutil.iso(n.deadline)
         item = {
-            **_need_key(need_id),
+            **need_key(need_id),
             "needId": need_id,
             "shelterId": shelter["shelterId"],
             "shelterName": shelter["name"],
@@ -169,7 +132,7 @@ def post_claim(event, now):
     if os.environ.get("DEMO_MODE") == "true":
         seconds = int(os.environ.get("DEMO_TIMEOUT_SECONDS", "120"))
     else:
-        need = table().get_item(Key=_need_key(need_id)).get("Item")
+        need = table().get_item(Key=need_key(need_id)).get("Item")
         if not need:
             return error(404, "NOT_FOUND", "Need not found")
         seconds = timeutil.window_seconds(datetime.fromisoformat(need["deadline"]), now)
@@ -184,7 +147,7 @@ def post_claim(event, now):
     }
     try:
         table().update_item(
-            Key=_need_key(need_id),
+            Key=need_key(need_id),
             UpdateExpression=CLAIM[0],
             ConditionExpression=CLAIM[1],
             ExpressionAttributeNames={"#c": claim_id},
@@ -207,10 +170,10 @@ def post_claim(event, now):
             input=json.dumps({"needId": need_id, "claimId": claim_id, "timeoutSeconds": seconds}),
         )
     except (ClientError, BotoCoreError):
-        _transition(LAPSE, need_id, claim_id, req.qty, (":lapsed", "LAPSED"), now)
+        transition(LAPSE, need_id, claim_id, req.qty, (":lapsed", "LAPSED"), now)
         return error(503, "SERVICE_UNAVAILABLE", "Could not start the timer, try again")
     updated = table().update_item(
-        Key=_need_key(need_id),
+        Key=need_key(need_id),
         UpdateExpression="SET claims.#c.executionArn = :a",
         ExpressionAttributeNames={"#c": claim_id},
         ExpressionAttributeValues={":a": started["executionArn"]},
@@ -225,20 +188,20 @@ def post_delivered(event, now):
     need_id = event["pathParameters"]["needId"]
     claim_id = event["pathParameters"]["claimId"]
     req = _body(event, DeliveredRequest)
-    need = table().get_item(Key=_need_key(need_id)).get("Item")
+    need = table().get_item(Key=need_key(need_id)).get("Item")
     claim = (need or {}).get("claims", {}).get(claim_id)
     if not claim:
         return error(404, "NOT_FOUND", "Claim not found")
     if claim["volunteerId"] != req.volunteerId:
         return error(403, "FORBIDDEN", "This run belongs to another volunteer")
     try:
-        updated = _transition(
+        updated = transition(
             DELIVERED, need_id, claim_id, claim["qty"], (":delivered", "DELIVERED"), now
         )
     except ClientError as e:
         if e.response["Error"]["Code"] != "ConditionalCheckFailedException":
             raise
-        status = table().get_item(Key=_need_key(need_id))["Item"]["claims"][claim_id]["status"]
+        status = table().get_item(Key=need_key(need_id))["Item"]["claims"][claim_id]["status"]
         message = (
             "Already delivered" if status == "DELIVERED" else "This run lapsed and was reopened"
         )
