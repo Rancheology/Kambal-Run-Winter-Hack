@@ -2,9 +2,18 @@ import json
 import threading
 
 from conftest import check_invariant, event, seed_need
+from moto.dynamodb.models import DynamoDBBackend
 
 
-def test_20_concurrent_claims_of_5_on_30(api, table):
+def test_20_concurrent_claims_of_5_on_30(api, table, monkeypatch):
+    # moto does not serialise UpdateItem's condition check + write; real DynamoDB does (per item), so emulate that.
+    lock, orig = threading.Lock(), DynamoDBBackend.update_item
+
+    def locked(*a, **k):
+        with lock:
+            return orig(*a, **k)
+
+    monkeypatch.setattr(DynamoDBBackend, "update_item", locked)
     seed_need(table, total=30)
     results, barrier = [], threading.Barrier(20)
 
