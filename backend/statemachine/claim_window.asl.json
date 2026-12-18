@@ -1,0 +1,32 @@
+
+{
+  "Comment": "Waits for Delivered or reopens the claim on timeout",
+  "StartAt": "WaitForDelivery",
+  "States": {
+    "WaitForDelivery": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "Parameters": {
+        "FunctionName": "${ClaimStartFunctionArn}",
+        "Payload": {
+          "needId.$": "$.needId",
+          "claimId.$": "$.claimId",
+          "taskToken.$": "$$.Task.Token"
+        }
+      },
+      "TimeoutSecondsPath": "$.timeoutSeconds",
+      "Catch": [
+        { "ErrorEquals": ["States.Timeout"], "ResultPath": "$.timeout", "Next": "Lapse" }
+      ],
+      "Next": "Delivered"
+    },
+    "Lapse": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${LapseFunctionArn}", "Payload.$": "$" },
+      "Retry": [{ "ErrorEquals": ["States.ALL"], "MaxAttempts": 2, "IntervalSeconds": 2 }],
+      "End": true
+    },
+    "Delivered": { "Type": "Succeed" }
+  }
+}

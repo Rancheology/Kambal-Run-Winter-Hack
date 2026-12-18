@@ -1,0 +1,265 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Kambal Run - claim and delivery loop for shelter needs
+
+Parameters:
+  CoordinatorKey:
+    Type: String
+    NoEcho: true
+    MinLength: 16
+  AlertEmail:
+    Type: String
+    Default: ""
+  ModelId:
+    Type: String
+    Default: amazon.nova-lite-v1:0
+    AllowedValues:
+      - amazon.nova-lite-v1:0
+      - amazon.nova-micro-v1:0
+  DemoMode:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+  DemoTimeoutSeconds:
+    Type: Number
+    Default: 120
+  AllowedOrigin:
+    Type: String
+    Default: "*"
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+  AnyOrigin: !Equals [!Ref AllowedOrigin, "*"]
+
+Globals:
+  Function:
+    Runtime: python3.13
+    Architectures: [x86_64]
+    Timeout: 10
+    MemorySize: 256
+    CodeUri: src/
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref Table
+        REGION: !Ref AWS::Region
+        DEMO_MODE: !Ref DemoMode
+        DEMO_TIMEOUT_SECONDS: !Ref DemoTimeoutSeconds
+    Tags:
+      project: kambal-run
+
+Resources:
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: kambal-run
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 5
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+        - { AttributeName: gsi1pk, AttributeType: S }
+        - { AttributeName: gsi1sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: gsi1
+          KeySchema:
+            - { AttributeName: gsi1pk, KeyType: HASH }
+            - { AttributeName: gsi1sk, KeyType: RANGE }
+          Projection:
+            ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 5
+            WriteCapacityUnits: 5
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      Tags:
+        - { Key: project, Value: kambal-run }
+
+  AgentLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      ContentUri: layers/agent/
+      CompatibleRuntimes: [python3.13]
+    Metadata:
+      BuildMethod: python3.13
+      BuildArchitecture: x86_64
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: !If
+          - AnyOrigin
+          - ["*"]
+          - [!Ref AllowedOrigin, "http://localhost:3000"]
+        AllowHeaders: [content-type, x-coordinator-key]
+        AllowMethods: [GET, POST, OPTIONS]
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 20
+        ThrottlingBurstLimit: 40
+      Tags:
+        project: kambal-run
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: api.handler.handler
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref ClaimWindow
+          COORDINATOR_KEY: !Ref CoordinatorKey
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref Table
+        - StepFunctionsExecutionPolicy:
+            StateMachineName: !GetAtt ClaimWindow.Name
+        - Statement:
+            - Effect: Allow
+              Action: states:SendTaskSuccess
+              Resource: "*"
+      Events:
+        GetShelters:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /shelters }
+        PostNeeds:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /needs }
+        GetNeeds:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /needs }
+        GetUncovered:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /uncovered }
+        PostClaim:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/needs/{needId}/claims" }
+        PostDelivered:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/needs/{needId}/claims/{claimId}/delivered" }
+        GetClaims:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /claims }
+
+  IntakeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: intake.handler.handler
+      MemorySize: 1024
+      Timeout: 30
+      Layers: [!Ref AgentLayer]
+      Environment:
+        Variables:
+          MODEL_ID: !Ref ModelId
+          COORDINATOR_KEY: !Ref CoordinatorKey
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem]
+              Resource: !GetAtt Table.Arn
+            - Effect: Allow
+              Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
+              Resource:
+                - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.nova-lite-v1:0
+                - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0
+      Events:
+        PostIntake:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /intake }
+
+  ClaimStartFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: claim_start.handler.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !GetAtt Table.Arn
+            - Effect: Allow
+              Action: [states:SendTaskSuccess, states:SendTaskFailure]
+              Resource: "*"
+
+  LapseFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lapse.handler.handler
+      Environment:
+        Variables:
+          ALERTS_TOPIC_ARN: !Ref AlertsTopic
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !GetAtt Table.Arn
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AlertsTopic.TopicName
+
+  ClaimWindow:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      DefinitionUri: statemachine/claim_window.asl.json
+      DefinitionSubstitutions:
+        ClaimStartFunctionArn: !GetAtt ClaimStartFunction.Arn
+        LapseFunctionArn: !GetAtt LapseFunction.Arn
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref ClaimStartFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref LapseFunction
+      Tags:
+        project: kambal-run
+
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: kambal-run-alerts
+      Tags:
+        - { Key: project, Value: kambal-run }
+
+  AlertsSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref AlertsTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  ApiFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ApiFunction}
+      RetentionInDays: 7
+
+  IntakeFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${IntakeFunction}
+      RetentionInDays: 7
+
+  ClaimStartFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ClaimStartFunction}
+      RetentionInDays: 7
+
+  LapseFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${LapseFunction}
+      RetentionInDays: 7
+
+Outputs:
+  ApiUrl:
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}
+  TableName:
+    Value: !Ref Table
+  StateMachineArn:
+    Value: !Ref ClaimWindow
+  AlertsTopicArn:
+    Value: !Ref AlertsTopic
