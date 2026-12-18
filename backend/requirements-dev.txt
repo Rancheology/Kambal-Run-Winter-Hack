@@ -1,0 +1,4 @@
+pytest==9.2.0
+moto[dynamodb,stepfunctions,sns]==5.2.7
+ruff==0.17.8
+boto3==1.45.5
