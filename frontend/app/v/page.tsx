@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, ClipboardList, PackageOpen } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
@@ -47,7 +47,6 @@ function Join({ onDone }: { onDone: (v: Volunteer) => void }) {
         Start
       </button>
       </form>
-      <p className="text-sm text-text-muted">Shelters in this demo are simulated.</p>
     </div>
     </div>
   );
@@ -92,6 +91,7 @@ function NeedClaim({ need, v, onDone }: { need: Need; v: Volunteer; onDone: (msg
 function Needs({ v }: { v: Volunteer }) {
   const { data, error, refresh } = usePoll(() => getNeeds());
   const [toast, setToast] = useState<string | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
   const open = data?.filter((n) => n.remaining > 0);
   return (
     <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -110,7 +110,7 @@ function Needs({ v }: { v: Volunteer }) {
           }}
         />
       ))}
-      <Toast message={toast} onDone={() => setToast(null)} />
+      <Toast message={toast} onDone={clearToast} />
     </div>
   );
 }
@@ -187,6 +187,7 @@ function Run({ c, need, v, onDone }: { c: Claim; need: Need; v: Volunteer; onDon
 function Mine({ v }: { v: Volunteer }) {
   const { data, error, refresh } = usePoll(() => getClaims(v.id));
   const [toast, setToast] = useState<string | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
   return (
     <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
       {error != null && !data && <p className="col-span-full">Could not load your runs. Trying again.</p>}
@@ -205,7 +206,7 @@ function Mine({ v }: { v: Volunteer }) {
           }}
         />
       ))}
-      <Toast message={toast} onDone={() => setToast(null)} />
+      <Toast message={toast} onDone={clearToast} />
     </div>
   );
 }
