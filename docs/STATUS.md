@@ -40,7 +40,7 @@ As of 2026-12-19 10:20 IST.
 - Done and committed on main: the bug fixes (shelter name once, plurals, item-first need cards, shared totals), the dark slate cards with coloured numbers and count-up, the header nav with the live dot, the AWS footer, the two-column hero with blanket and moon art, desktop grids, red countdowns under 1 hour, animated bars, toasts on claim and delivered, empty states, the intake showing Nova's work, and "Reopened automatically" on /tonight.
 - Tests: 346 Playwright tests pass (mobile-360, mobile-390, desktop, plus 1440 px checks), 0 failed, with axe checks. One check (identical totals on home and /tonight at 360 px) failed once on a cold first run and passed on every rerun since.
 - Screenshots: 26 PNGs (13 screens × 360 and 1440 px) in docs/media/ui-v2/, from mocked data.
-- Deploy: pending, being redeployed now.
+- Deploy: live on Amplify (job 10, SUCCEED, commit 759ea78). All five pages return 200, the home page shows the AWS footer, the bundle points at the real API, and smoke.sh passes 10/10. Budget at deploy: 96.07 USD (excluding credits); the 100% alert has not fired.
 - Still pending: re-recording the live clips in docs/media (they show the first design), which needs the data reset that auto mode blocks.
 
 ## Remaining (yours)
