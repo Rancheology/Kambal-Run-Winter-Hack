@@ -77,6 +77,21 @@ test.describe("C1 intake", () => {
     expect(body.needs[0].deadline).toContain("+05:30");
   });
 
+  test("draft with deadline null: card renders, Approve disabled until a time is set", async ({ page }) => {
+    const body = { ...hinglish, needs: [{ ...hinglish.needs[0], deadline: null }], questions: ["By what time?"] };
+    const mock = await mockApi(page, { intake: { status: 200, body }, needs: [need()] });
+    await signIn(page);
+    await readMessage(page, HINGLISH_MSG);
+    await expect(page.getByText("By what time?")).toBeVisible();
+    const when = page.getByLabel("Deadline (IST)");
+    await expect(when).toHaveValue("");
+    await expect(page.getByRole("button", { name: "Approve" })).toBeDisabled();
+    await when.fill("2026-12-19T22:30");
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page).toHaveURL(/view=board/);
+    expect(mock.approvals[0].needs[0].deadline).toBe("2026-12-19T22:30:00+05:30");
+  });
+
   test("Devanagari message shown untransliterated inside lang=hi", async ({ page }) => {
     await mockApi(page, { intake: { status: 200, body: { ...hinglish, language: "hindi" } } });
     await signIn(page);

@@ -76,7 +76,7 @@ function NeedClaim({ need, v, onDone }: { need: Need; v: Volunteer; onDone: (msg
 
   return (
     <NeedCard need={need}>
-      <QuantityStepper id={`q-${need.needId}`} value={value} max={max} onChange={setQty} onClaim={go} busy={busy} />
+      <QuantityStepper id={`q-${need.needId}`} value={value} max={max} onChange={setQty} label={need.itemLabel} onClaim={go} busy={busy} />
       <p aria-live="polite" className="text-sm text-danger">
         {err}
       </p>
@@ -161,7 +161,7 @@ function Run({ c, need, v, onDone }: { c: Claim; need: Need; v: Volunteer; onDon
       {status === "CLAIMED" && (
         <div className="mt-3 flex flex-col gap-3">
           <Countdown expiresAt={c.expiresAt} />
-          <button disabled={busy} onClick={go} className="h-12 w-full rounded-lg bg-primary font-semibold text-on-primary disabled:opacity-50">
+          <button disabled={busy} onClick={go} aria-label={`Delivered: ${c.qty} ${need.itemLabel}`} className="h-12 w-full rounded-lg bg-primary font-semibold text-on-primary disabled:opacity-50">
             Delivered
           </button>
         </div>
