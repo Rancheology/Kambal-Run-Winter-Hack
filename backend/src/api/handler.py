@@ -10,7 +10,7 @@ from ulid import ULID
 
 from common import auth, timeutil
 from common.claims import DELIVERED, LAPSE, SFN_IGNORED, need_key, transition
-from common.db import sfn, table
+from common.db import sfn, sns, table
 from common.models import ApproveRequest, ClaimRequest, DeliveredRequest
 from common.responses import error, ok, public_claim, public_need
 
@@ -125,6 +125,26 @@ def get_uncovered(event, now):
     return ok(200, list(shelters.values()))  # dicts keep insertion order = earliest deadline first
 
 
+def _announce(need, claim):
+    # Best effort: the claim already succeeded and has a timer. No filter policy: the only subscriber is one address.
+    topic = os.environ.get("SHELTERS_TOPIC_ARN")
+    if not topic:
+        return
+    try:
+        expected = datetime.fromisoformat(claim["expiresAt"]).astimezone(timeutil.IST)
+        sns().publish(
+            TopicArn=topic,
+            Subject="Kambal Run: on the way",
+            Message=(
+                f"{claim['volunteerName']} is bringing {claim['qty']} {need['itemLabel'].lower()} "
+                f"to {need['shelterName']}, expected by {f'{expected:%I:%M %p}'.lstrip('0')}."
+            ),
+            MessageAttributes={"shelterId": {"DataType": "String", "StringValue": need["shelterId"]}},
+        )
+    except Exception as e:  # noqa: BLE001 - best effort
+        print(type(e).__name__)
+
+
 def post_claim(event, now):
     need_id = event["pathParameters"]["needId"]
     req = _body(event, ClaimRequest)
@@ -179,6 +199,7 @@ def post_claim(event, now):
         ExpressionAttributeValues={":a": started["executionArn"]},
         ReturnValues="ALL_NEW",
     )["Attributes"]
+    _announce(updated, claim)
     return ok(
         201, {"claim": public_claim(updated["claims"][claim_id]), "need": public_need(updated, now)}
     )

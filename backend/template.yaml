@@ -113,6 +113,7 @@ Resources:
         Variables:
           STATE_MACHINE_ARN: !Ref ClaimWindow
           COORDINATOR_KEY: !Ref CoordinatorKey
+          SHELTERS_TOPIC_ARN: !Ref SheltersTopic
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref Table
@@ -122,6 +123,8 @@ Resources:
             - Effect: Allow
               Action: states:SendTaskSuccess
               Resource: "*"
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt SheltersTopic.TopicName
       Events:
         GetShelters:
           Type: HttpApi
@@ -255,6 +258,21 @@ Resources:
     Condition: HasAlertEmail
     Properties:
       TopicArn: !Ref AlertsTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  SheltersTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: kambal-run-shelters
+      Tags:
+        - { Key: project, Value: kambal-run }
+
+  SheltersSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref SheltersTopic
       Protocol: email
       Endpoint: !Ref AlertEmail
 
