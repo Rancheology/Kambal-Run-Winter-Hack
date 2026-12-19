@@ -49,22 +49,6 @@ async function claim(page: Page, qty: number) {
   await pause(page, 1500);
 }
 
-test("screens: home, summary", async ({ page }) => {
-  if (MOCK) {
-    await coordMock(page, { needs: [coordNeed()] });
-    await page.route(`${API}/summary`, (r) => r.request().method() === "OPTIONS"
-      ? r.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } })
-      : r.fulfill(json(200, { text: "Tonight 3 shelters were served.", facts: { sheltersServed: 3, itemsDelivered: { Blankets: 42 }, requestsCovered: 4, claimsLapsed: 2, requestsMissed: 1 } })));
-  }
-  await page.goto("/");
-  await shot(page, "home");
-  await coordinatorSignIn(page);
-  await page.getByRole("navigation", { name: "Coordinator" }).getByRole("link", { name: "Summary" }).click();
-  await page.getByRole("button", { name: "Write tonight’s summary" }).click();
-  await expect(page.getByRole("table")).toBeVisible({ timeout: 60_000 });
-  await shot(page, "c-summary");
-});
-
 test("01-intake-approve", async ({ page }) => {
   if (MOCK) await coordMock(page, { needs: [coordNeed()] });
   await coordinatorSignIn(page);
@@ -138,6 +122,30 @@ test("04-delivered", async ({ page }) => {
   await expect(page.getByText(/Delivered/).first()).toBeVisible();
   await pause(page, 2000);
   await save(page, "04-delivered");
+});
+
+test("06-screens: home, tonight, summary", async ({ page }) => {
+  if (MOCK) {
+    await coordMock(page, { needs: [coordNeed()] });
+    await page.route(`${API}/summary`, (r) => r.request().method() === "OPTIONS"
+      ? r.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } })
+      : r.fulfill(json(200, { text: "Tonight 3 shelters were served.", facts: { sheltersServed: 3, itemsDelivered: { Blankets: 42 }, requestsCovered: 4, claimsLapsed: 2, requestsMissed: 1 } })));
+  }
+  await page.goto("/");
+  await shot(page, "home");
+  await page.goto("/tonight/");
+  await expect(page.getByTestId("shelter-row").first()).toBeVisible();
+  await expect(page.getByTestId("feed-item").first()).toBeVisible();
+  await shot(page, "tonight");
+  await coordinatorSignIn(page);
+  await page.getByRole("navigation", { name: "Coordinator" }).getByRole("link", { name: "Summary" }).click();
+  await page.getByRole("button", { name: "Write tonight’s summary" }).click();
+  await expect(page.getByRole("table")).toBeVisible({ timeout: 60_000 });
+  await shot(page, "c-summary");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/tonight/");
+  await expect(page.getByTestId("feed-item").first()).toBeVisible();
+  await shot(page, "tonight-desktop");
 });
 
 test("05-uncovered", async ({ page }) => {
