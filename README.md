@@ -141,6 +141,7 @@ Region: use the Region your account is assigned. New sign-ups in India are assig
 export AWS_REGION=<your-region>
 export KR_COORDINATOR_KEY=<a passcode, 16+ characters>
 export KR_ALERT_EMAIL=<your email>
+export KR_WEATHER_KEY=<your OpenWeather API key>
 
 # backend
 cd backend
@@ -150,11 +151,13 @@ sam validate --lint
 PIP_NO_DEPS=1 sam build
 sam deploy --stack-name kambal-run --region $AWS_REGION --capabilities CAPABILITY_IAM \
   --resolve-s3 --tags project=kambal-run \
-  --parameter-overrides CoordinatorKey=$KR_COORDINATOR_KEY AlertEmail=$KR_ALERT_EMAIL
+  --parameter-overrides CoordinatorKey=$KR_COORDINATOR_KEY AlertEmail=$KR_ALERT_EMAIL WeatherApiKey=$KR_WEATHER_KEY
 cd ..
 ```
 
 `PIP_NO_DEPS=1` is needed because the requirements files are locked for Linux, so `sam build` must not resolve them again on your machine.
+
+Omitting `WeatherApiKey` blanks the key, so the weather chip hides.
 
 Confirm the SNS subscription email, or you will get no lapse alerts. Do not save the passcode in `samconfig.toml`.
 

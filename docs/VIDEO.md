@@ -2,6 +2,8 @@
 
 Raw clips are in `docs/media/` (see "Raw clips and capture" at the end). Shelters are shown as "(simulated)". App URL: https://main.d1cdsx4i5fok61.amplifyapp.com. API URL: https://kbywwelx66.execute-api.ap-southeast-2.amazonaws.com.
 
+UI v3 note: the screens now match the user's mockups. The coordinator intake shot shows three columns, with the message in the middle and Nova's draft cards and confidence below it. The volunteer and uncovered pages show a live map of simulated shelters. The home page is now the live dashboard, the same as `/tonight`. The current screenshots are in `docs/media/ui-v3/` at 360 and 1440.
+
 UI v2 (dark theme) screenshots of every screen at 360 px and 1440 px are in `docs/media/ui-v2/` (mocked data). The older clips in `docs/media/` show the previous design; re-record live takes for the video.
 
 ## Before each take
@@ -42,7 +44,7 @@ The race numbers in the last rows must match your deployed `race.py` output. Che
 - Paste exactly: `30 kambal aur 10 bachon ke jacket chahiye, 11 baje tak`
 - Click Read request. Draft cards appear. Change one field, for example the quantity. Click Approve. The page jumps to the board.
 - Result: Shelter A has a 30-blanket need and a 10-jacket need, nothing claimed.
-- The intake is now two columns on desktop: the original message with its language tag (e.g. Hinglish) on the left, and the draft cards with a "Read by Amazon Nova" badge on the right. Skeleton cards show while Nova reads. Point at the badge when you say "An agent on Amazon Bedrock reads Hindi and Hinglish".
+- The intake is now three columns on desktop: shelters on the left, the original message with its language tag (e.g. Hinglish) in the middle, and Nova's draft cards with a "Read by Amazon Nova" badge and confidence below the message. Skeleton cards show while Nova reads. Point at the badge when you say "An agent on Amazon Bedrock reads Hindi and Hinglish".
 
 ### 0:40-1:10 Two-phone claim race
 

@@ -70,3 +70,14 @@ Decisions:
   - cream-card luminance flipped to dark;
   - "AI read this" changed to "Read by Amazon Nova";
   - "30 Blankets" changed to "Blankets".
+
+## UI v3 (19 Dec 2026)
+
+- The user supplied four mockups (home/tonight, coordinator, uncovered, volunteer). The UI was rebuilt to match them, without the Gemini logo.
+- Data honesty: only real or derived data is shown. Left out of the mockups: addresses, distances, "Nearest me", caretaker names, phones, capacities, channel pills (SMS/WhatsApp), confidence percentages, "people kept warm", search and filter boxes with no backing data, and profile photos. Substituted: initials avatars; "High/Medium confidence" from Nova's draft flags; the counts derived from live needs and claims.
+- "Urgent" means remaining > 0 and a deadline within the next 60 min, via one shared helper `isUrgent` in lib/tonight.ts. Otherwise a request shows "New".
+- All clock times are formatted in Asia/Kolkata whatever the viewer's timezone, with Playwright tests run in America/New_York.
+- Weather: GET /weather is a backend proxy to OpenWeather current weather for Delhi, with a 10-minute cache and a 3 s timeout. It returns 503 WEATHER_UNAVAILABLE on any error, and the UI then hides the temperature. The key is a NoEcho SAM parameter `WeatherApiKey`, kept locally in the gitignored `.secrets/weather-key.txt`, and it never reaches the browser.
+- Map: OpenStreetMap raster tiles drawn as `<img>` with Web-Mercator pins, chosen over an OSM iframe embed because that embed re-fits its zoom and misplaced the pins. Pins use approximate area coordinates (lib/places.ts), captioned "Approximate locations of simulated shelters", with a linked "© OpenStreetMap contributors" attribution. There is no API key and no new dependency.
+- The coordinator gained a three-column layout (shelters, Nova verification, context and metrics). The shelter select is kept as the accessible way to pick a shelter.
+- Test edits were made only where the mockup changed visible structure: the "Original Message (Hinglish)" label, the three-column check, `article h3` on uncovered, and "Thank you, Bilal".

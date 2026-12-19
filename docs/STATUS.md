@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-19 10:20 IST.
+As of 2026-12-19, after the UI v3 deploy. UI v3 is live; next is the user's video recording and submission.
 
 ## Milestones
 
@@ -50,3 +50,17 @@ See `docs/HANDOFF.md`, section 3: delete the budget in the first AWS account, fi
 ## Problems
 
 None open. Known limits: `docs/HANDOFF.md`, section 4.
+
+## UI v3 (19 Dec 2026)
+
+- All pages were rebuilt to the user's four mockups, without the Gemini logo:
+  - the new header (pill nav, LIVE badge, Delhi temperature, volunteer chip);
+  - home and `/tonight` share one live dashboard (warmth meter, stat cards with sparklines, shelter board with filters, activity feed);
+  - the coordinator is three columns (shelters, Nova verification, context and metrics);
+  - the volunteer and uncovered pages have a live OpenStreetMap map of simulated shelters.
+- The backend added `GET /weather`, an OpenWeather proxy for Delhi with a 10-minute cache, returning 503 when unavailable. The key is the NoEcho parameter `WeatherApiKey`, stored in the gitignored `.secrets/weather-key.txt`. The key is now active: the live `/weather` returned 200 (17 °C, haze).
+- Tests on main: tsc and lint clean, build OK, Playwright 352 passed, 29 skipped, 0 failed. Backend: 167 passed.
+- Deployed: Amplify job 11 SUCCEED. All five pages return 200 live. `smoke.sh` passed 11 of 11.
+- Screenshots of 14 screens at 360 and 1440 (28 PNGs, mocked data) are in `docs/media/ui-v3/`.
+- Cost: the `kambal-run` budget (excluding credits) is at 96.07 USD of 100. The 50% and 80% alerts are in ALARM; 100% is OK. Credit-adjusted month-to-date ≈ 0 USD (0 INR). Roughly 4 USD of headroom before the hard limit stops paid AWS work.
+- Still open: the live webm clips in `docs/media/` show older designs, and re-recording them needs the live data reset, which auto mode blocks.
