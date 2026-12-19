@@ -10,6 +10,7 @@ const noHScroll = (page: import("@playwright/test").Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
 test.describe("home", () => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Playwright requires a destructured first argument
   test.beforeEach(({ page }, info) => {
     test.skip(info.project.name === "desktop", "mobile layout checks");
   });
