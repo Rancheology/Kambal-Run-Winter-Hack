@@ -18,6 +18,8 @@ def night_id(now: datetime) -> str:
 
 def resolve_deadline(hhmm: str, now: datetime) -> datetime:
     now = now.astimezone(IST)
+    if hhmm == "24:00":  # the model's "midnight"; keep it on the same night
+        hhmm = "23:59"
     hour, minute = map(int, hhmm.split(":"))
     deadline = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
     return deadline if deadline >= now else deadline + timedelta(days=1)
