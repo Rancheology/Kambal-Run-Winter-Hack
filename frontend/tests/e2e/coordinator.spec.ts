@@ -56,7 +56,7 @@ test.describe("C1 intake", () => {
     await expect(page.getByRole("button", { name: /Read|Reading/ }).first()).toBeDisabled();
     await expect(page.locator(".animate-pulse").first()).toBeVisible();
 
-    await expect(page.getByText("AI read this")).toHaveCount(2);
+    await expect(page.getByText("Read by Amazon Nova")).toHaveCount(2);
     await expect(page.getByText("Hinglish")).toBeVisible();
     await expect(page.getByText("Are the jackets for boys or girls?")).toBeVisible();
     await expect(page.getByLabel("Quantity").first()).toHaveValue("30");
@@ -96,7 +96,7 @@ test.describe("C1 intake", () => {
     await mockApi(page, { intake: { status: 200, body: { ...hinglish, language: "hindi" } } });
     await signIn(page);
     await readMessage(page, HINDI_MSG);
-    await expect(page.getByText("AI read this").first()).toBeVisible();
+    await expect(page.getByText("Read by Amazon Nova").first()).toBeVisible();
     await expect(page.locator('[lang="hi"]', { hasText: HINDI_MSG }).first()).toBeVisible();
   });
 
@@ -137,9 +137,9 @@ test.describe("C1 intake", () => {
     await mockApi(page);
     await signIn(page);
     await readMessage(page, HINGLISH_MSG);
-    await expect(page.getByText("AI read this")).toHaveCount(2);
+    await expect(page.getByText("Read by Amazon Nova")).toHaveCount(2);
     await page.getByRole("button", { name: "Discard" }).click();
-    await expect(page.getByText("AI read this")).toHaveCount(0);
+    await expect(page.getByText("Read by Amazon Nova")).toHaveCount(0);
     await expect(page.getByLabel("Caretaker's message")).toHaveValue(HINGLISH_MSG);
   });
 
@@ -169,7 +169,7 @@ test.describe("C1 intake", () => {
     await page.keyboard.type(HINGLISH_MSG);
     await tabTo(page.getByRole("button", { name: "Read request" }));
     await page.keyboard.press("Enter");
-    await expect(page.getByText("AI read this")).toHaveCount(2);
+    await expect(page.getByText("Read by Amazon Nova")).toHaveCount(2);
     await tabTo(page.getByRole("button", { name: "Approve" }));
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/view=board/);
@@ -209,7 +209,7 @@ test.describe("accessibility", () => {
       await page.getByLabel("Coordinator passcode").fill(KEY);
       await page.getByRole("button", { name: "Continue" }).click();
       await readMessage(page, HINGLISH_MSG);
-      await expect(page.getByText("AI read this")).toHaveCount(2);
+      await expect(page.getByText("Read by Amazon Nova")).toHaveCount(2);
       await expectNoSeriousAxe(page);
       await page.getByRole("link", { name: "Board" }).click();
       await expect(page.getByText("10 delivered · 10 on the way · 10 left")).toBeVisible();
@@ -227,7 +227,7 @@ test.describe("accessibility", () => {
     await page.getByLabel("Coordinator passcode").fill(KEY);
     await page.getByRole("button", { name: "Continue" }).click();
     await readMessage(page, HINGLISH_MSG);
-    await expect(page.getByText("AI read this")).toHaveCount(2);
+    await expect(page.getByText("Read by Amazon Nova")).toHaveCount(2);
     expect(await noHScroll(page)).toBe(true);
     await page.getByRole("link", { name: "Board" }).click();
     await expect(page.getByText("10 delivered · 10 on the way · 10 left")).toBeVisible();

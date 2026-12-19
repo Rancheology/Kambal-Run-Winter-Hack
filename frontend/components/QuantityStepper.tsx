@@ -1,4 +1,5 @@
 import { Minus, Plus } from "lucide-react";
+import { plural } from "@/lib/format";
 
 type Props = {
   id: string; // unique per card, for the label
@@ -43,7 +44,7 @@ export default function QuantityStepper({ id, value, max, onChange, label, onCla
         type="button"
         onClick={onClaim}
         disabled={busy || max < 1}
-        aria-label={`Claim ${value} ${label}`}
+        aria-label={`Claim ${plural(value, label)}`}
         className="h-12 w-full rounded-xl bg-primary font-semibold text-on-primary disabled:opacity-50"
       >
         Claim {value}

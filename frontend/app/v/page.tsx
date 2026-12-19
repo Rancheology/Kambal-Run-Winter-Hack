@@ -7,6 +7,7 @@ import NeedCard, { hindiFor } from "@/components/NeedCard";
 import QuantityStepper from "@/components/QuantityStepper";
 import Toast from "@/components/Toast";
 import { ApiError, claim, delivered, getClaims, getNeeds, type Claim, type Need } from "@/lib/api";
+import { plural } from "@/lib/format";
 import { usePoll } from "@/lib/poll";
 import { getVolunteer, saveVolunteer, type Volunteer } from "@/lib/volunteer";
 
@@ -66,7 +67,7 @@ function NeedClaim({ need, v, onDone }: { need: Need; v: Volunteer; onDone: (msg
     setErr("");
     try {
       await claim(need.needId, v.id, v.name, value);
-      onDone(`You took ${value} ${need.itemLabel.toLowerCase()}. Thank you, ${v.name}.`);
+      onDone(`You're bringing ${plural(value, need.itemLabel)} to ${need.shelterName}. Thank you, ${v.name}.`);
     } catch (e) {
       if (e instanceof ApiError && e.code === "NOT_ENOUGH_LEFT") {
         const r = e.detail.remaining ?? 0;
@@ -93,7 +94,7 @@ function Needs({ v }: { v: Volunteer }) {
   const [toast, setToast] = useState<string | null>(null);
   const open = data?.filter((n) => n.remaining > 0);
   return (
-    <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
       {error != null && !data && <p className="col-span-full">Could not load requests. Trying again.</p>}
       {open?.length === 0 && (
         <EmptyState icon={PackageOpen} text="No open requests right now. Check back soon." actionLabel="My runs" actionHref="/v/?view=mine" onAction={goView("mine")} />
@@ -128,7 +129,7 @@ function Countdown({ expiresAt }: { expiresAt: string }) {
   );
 }
 
-function Run({ c, need, v, onDone }: { c: Claim; need: Need; v: Volunteer; onDone: () => void }) {
+function Run({ c, need, v, onDone }: { c: Claim; need: Need; v: Volunteer; onDone: (msg?: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [ok, setOk] = useState(false);
@@ -144,7 +145,7 @@ function Run({ c, need, v, onDone }: { c: Claim; need: Need; v: Volunteer; onDon
       setOk(true);
       setMsg(`Delivered. Thank you, ${v.name}.`);
       msgRef.current?.focus(); // the Delivered button is about to go away
-      onDone();
+      onDone(`Delivered ${plural(c.qty, need.itemLabel)}. Thank you.`);
     } catch (e) {
       const notOpen = e instanceof ApiError && e.code === "CLAIM_NOT_OPEN";
       setMsg(notOpen ? e.message : "Could not mark delivered. Try again.");
@@ -156,16 +157,16 @@ function Run({ c, need, v, onDone }: { c: Claim; need: Need; v: Volunteer; onDon
   return (
     <article className={`card p-4 ${status === "LAPSED" ? "text-text-muted" : ""}`}>
       <h2 className="text-lg font-semibold">
-        {c.qty} {need.itemLabel}
+        {plural(c.qty, need.itemLabel)}
         {hi && <span lang="hi"> ({hi})</span>}
       </h2>
       <p className="text-sm text-text-muted">
-        {need.shelterName} (simulated), {need.shelterArea}
+        {need.shelterName}, {need.shelterArea}
       </p>
       {status === "CLAIMED" && (
         <div className="mt-3 flex flex-col gap-3">
           <Countdown expiresAt={c.expiresAt} />
-          <button disabled={busy} onClick={go} aria-label={`Delivered: ${c.qty} ${need.itemLabel}`} className="h-12 w-full rounded-xl bg-primary font-semibold text-on-primary disabled:opacity-50">
+          <button disabled={busy} onClick={go} aria-label={`Delivered: ${plural(c.qty, need.itemLabel)}`} className="h-12 w-full rounded-xl bg-primary font-semibold text-on-primary disabled:opacity-50">
             Delivered
           </button>
         </div>
@@ -185,15 +186,26 @@ function Run({ c, need, v, onDone }: { c: Claim; need: Need; v: Volunteer; onDon
 
 function Mine({ v }: { v: Volunteer }) {
   const { data, error, refresh } = usePoll(() => getClaims(v.id));
+  const [toast, setToast] = useState<string | null>(null);
   return (
-    <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
       {error != null && !data && <p className="col-span-full">Could not load your runs. Trying again.</p>}
       {data?.length === 0 && (
         <EmptyState icon={ClipboardList} text="You haven't taken anything yet." actionLabel="See open needs" actionHref="/v/?view=needs" onAction={goView("needs")} />
       )}
       {data?.map(({ claim: c, need }) => (
-        <Run key={c.claimId} c={c} need={need} v={v} onDone={refresh} />
+        <Run
+          key={c.claimId}
+          c={c}
+          need={need}
+          v={v}
+          onDone={(m) => {
+            if (m) setToast(m);
+            refresh();
+          }}
+        />
       ))}
+      <Toast message={toast} onDone={() => setToast(null)} />
     </div>
   );
 }
