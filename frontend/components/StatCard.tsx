@@ -5,7 +5,7 @@ import Sparkline from "./Sparkline";
 
 const fmtN = (n: number) => Math.round(n).toLocaleString("en-IN");
 
-// Counts up to `value` over ~600 ms; jumps under reduced motion.
+// Counts up to `value` over ~400 ms; jumps under reduced motion.
 function useCountUp(value: number | null) {
   const [shown, setShown] = useState<number | null>(null);
   const from = useRef(0);
@@ -15,7 +15,7 @@ function useCountUp(value: number | null) {
     const t0 = performance.now();
     let raf = 0;
     const step = (now: number) => {
-      const k = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : Math.min(1, (now - t0) / 600);
+      const k = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : Math.min(1, (now - t0) / 400);
       from.current = start + (value - start) * k;
       setShown(from.current);
       if (k < 1) raf = requestAnimationFrame(step);

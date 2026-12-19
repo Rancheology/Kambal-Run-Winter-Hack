@@ -72,7 +72,7 @@ function WeatherChip() {
 function UserChip() {
   const name = useSyncExternalStore(() => () => {}, () => getVolunteer()?.name ?? "", () => "");
   return name ? (
-    <Link href="/v" className="flex min-h-11 items-center gap-2 rounded-xl px-1">
+    <Link prefetch={false} href="/v" className="flex min-h-11 items-center gap-2 rounded-xl px-1">
       <Avatar name={name} />
       <span className="leading-tight">
         <span className="block text-sm font-semibold">{name}</span>
@@ -80,7 +80,7 @@ function UserChip() {
       </span>
     </Link>
   ) : (
-    <Link href="/v" className="flex min-h-11 items-center gap-2 rounded-xl border border-border-strong px-3 text-sm font-semibold hover:bg-surface">
+    <Link prefetch={false} href="/v" className="flex min-h-11 items-center gap-2 rounded-xl border border-border-strong px-3 text-sm font-semibold hover:bg-surface">
       <User size={16} aria-hidden="true" />
       Volunteer Login
     </Link>
@@ -104,7 +104,7 @@ export default function Header() {
       <div className="shell flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <div className="flex min-w-0 flex-col">
           <div className="flex items-center gap-2">
-            <Link href="/" className="flex min-h-11 items-center gap-2 text-lg font-bold">
+            <Link prefetch={false} href="/" className="flex min-h-11 items-center gap-2 text-lg font-bold">
               <Logo />
               Kambal Run
             </Link>
@@ -119,10 +119,11 @@ export default function Header() {
         >
           {nav.map(({ href, label }) => (
             <Link
+              prefetch={false}
               key={href}
               href={href}
               aria-current={path === href ? "page" : undefined}
-              className="flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-1.5 text-[13px] font-medium text-text-muted hover:text-text aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-on-primary sm:px-4 sm:text-sm"
+              className="press flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-1.5 text-[13px] font-medium text-text-muted hover:text-text aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-on-primary sm:px-4 sm:text-sm"
             >
               {label}
             </Link>

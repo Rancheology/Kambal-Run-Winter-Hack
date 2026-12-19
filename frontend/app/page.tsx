@@ -29,11 +29,11 @@ export default function Home() {
             </div>
           )}
           <div className="mt-1 flex flex-wrap gap-3">
-            <Link href="/v" className="flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-on-primary">
+            <Link prefetch={false} href="/v" className="press flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-on-primary">
               Volunteer Now: Claim a Run
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
-            <Link href="/coordinator" className="flex min-h-11 items-center rounded-xl border border-border-strong px-5 font-semibold hover:bg-surface">
+            <Link prefetch={false} href="/coordinator" className="press flex min-h-11 items-center rounded-xl border border-border-strong px-5 font-semibold hover:bg-surface">
               Coordinator Intake
             </Link>
           </div>

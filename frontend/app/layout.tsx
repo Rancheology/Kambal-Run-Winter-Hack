@@ -11,9 +11,12 @@ export const metadata: Metadata = {
   description: "Claim a share of a night shelter's winter request, and deliver it.",
 };
 
+const api = process.env.NEXT_PUBLIC_API_URL;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={mukta.variable}>
+      {api && <link rel="preconnect" href={new URL(api).origin} crossOrigin="anonymous" />}
       <body className="min-h-screen">
         <Header />
         <main className="mx-auto max-w-[720px] px-4 py-6">{children}</main>

@@ -96,4 +96,4 @@ export function ago(iso?: string) {
 }
 
 // One hook for every page that shows tonight's totals, so home and /tonight read the same data.
-export const useNeeds = () => usePoll(getNeeds);
+export const useNeeds = () => usePoll(getNeeds, 5000, "needs");

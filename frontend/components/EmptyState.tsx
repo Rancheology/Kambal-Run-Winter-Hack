@@ -12,9 +12,10 @@ export default function EmptyState({ icon: Icon, text, actionLabel, actionHref, 
       </span>
       <p className="max-w-[32ch] text-lg">{text}</p>
       <Link
+        prefetch={false}
         href={actionHref}
         onClick={onAction}
-        className="flex min-h-11 items-center rounded-xl bg-primary px-4 font-semibold text-on-primary"
+        className="press flex min-h-11 items-center rounded-xl bg-primary px-4 font-semibold text-on-primary"
       >
         {actionLabel}
       </Link>

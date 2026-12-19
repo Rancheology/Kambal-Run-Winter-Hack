@@ -63,7 +63,7 @@ function Row({ r }: { r: ShelterRow }) {
         )}
       </div>
       {!covered && (
-        <Link href="/v?view=needs" className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-on-primary">
+        <Link prefetch={false} href="/v?view=needs" className="press flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-on-primary">
           Claim Remaining {fmt(r.remaining)}
           <ArrowRight size={18} aria-hidden="true" />
         </Link>
@@ -86,7 +86,7 @@ export default function ShelterBoard({ needs }: { needs: Need[] }) {
             type="button"
             aria-pressed={f === k}
             onClick={() => setF(k)}
-            className="min-h-11 rounded-full border border-border px-4 text-sm text-text-muted aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:font-semibold aria-pressed:text-primary"
+            className="press min-h-11 rounded-full border border-border px-4 text-sm text-text-muted aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:font-semibold aria-pressed:text-primary"
           >
             {filters[k].label} ({rows.filter(filters[k].test).length})
           </button>

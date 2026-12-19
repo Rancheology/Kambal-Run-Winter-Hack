@@ -24,6 +24,18 @@
 }
 
 @layer components {
+  /* press feedback on tap targets */
+  .press {
+    transition: transform 100ms, background-color 100ms, color 100ms;
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .press:active {
+      transform: none;
+    }
+  }
   .card {
     background: var(--surface);
     border: 1px solid var(--border);

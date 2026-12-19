@@ -15,7 +15,7 @@ type Props = {
 };
 
 const btn =
-  "flex h-11 w-11 items-center justify-center rounded-xl border border-border-strong bg-bg disabled:opacity-40";
+  "press flex h-11 w-11 items-center justify-center rounded-xl border border-border-strong bg-bg disabled:opacity-40";
 
 export default function QuantityStepper({ id, value, max, onChange, label, onClaim, busy, inline, children }: Props) {
   const clamp = (n: number) => onChange(Math.min(max, Math.max(1, Number.isNaN(n) ? 1 : n)));
@@ -50,11 +50,12 @@ export default function QuantityStepper({ id, value, max, onChange, label, onCla
         type="button"
         onClick={onClaim}
         disabled={busy || max < 1}
+        aria-busy={busy}
         aria-label={claimTxt}
         className={
           inline
-            ? "h-11 rounded-xl border border-border-strong px-4 font-semibold capitalize disabled:opacity-50"
-            : "flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary font-semibold capitalize text-on-primary shadow-[0_0_18px_rgba(242,163,58,0.25)] disabled:opacity-50"
+            ? "press h-11 rounded-xl border border-border-strong px-4 font-semibold capitalize disabled:opacity-50"
+            : "press flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary font-semibold capitalize text-on-primary shadow-[0_0_18px_rgba(242,163,58,0.25)] disabled:opacity-50"
         }
       >
         {claimTxt}

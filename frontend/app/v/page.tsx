@@ -49,7 +49,7 @@ function Join({ onDone }: { onDone: (v: Volunteer) => void }) {
             autoComplete="given-name"
             className="h-12 rounded-xl border border-border-strong bg-bg px-3"
           />
-          <button type="submit" className="h-12 rounded-xl bg-primary font-semibold text-on-primary">
+          <button type="submit" className="press h-12 rounded-xl bg-primary font-semibold text-on-primary">
             Start
           </button>
         </form>
@@ -58,7 +58,9 @@ function Join({ onDone }: { onDone: (v: Volunteer) => void }) {
   );
 }
 
-function NeedClaim({ need, v, onDone }: { need: Need; v: Volunteer; onDone: (msg: string) => void }) {
+type Res = { claim: Claim; need: Need };
+
+function NeedClaim({ need, v, onDone }: { need: Need; v: Volunteer; onDone: (msg: string, res: Res) => void }) {
   const c = useClaim(need, v, onDone);
   return (
     <ShelterNeedCard need={need}>
@@ -84,7 +86,7 @@ function Countdown({ expiresAt }: { expiresAt: string }) {
   );
 }
 
-function Run({ c, need, v, onDone }: { c: Claim; need: Need; v: Volunteer; onDone: (msg?: string) => void }) {
+function Run({ c, need, v, onDone }: { c: Claim; need: Need; v: Volunteer; onDone: (msg?: string, res?: Res) => void }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [ok, setOk] = useState(false);
@@ -96,11 +98,11 @@ function Run({ c, need, v, onDone }: { c: Claim; need: Need; v: Volunteer; onDon
     setBusy(true);
     setMsg("");
     try {
-      await delivered(need.needId, c.claimId, v.id);
+      const res = await delivered(need.needId, c.claimId, v.id);
       setOk(true);
       setMsg(`Delivered. Thank you, ${v.name}.`);
       msgRef.current?.focus(); // the Delivered button is about to go away
-      onDone(`Delivered ${plural(c.qty, need.itemLabel)}. Thank you.`);
+      onDone(`Delivered ${plural(c.qty, need.itemLabel)}. Thank you.`, res);
     } catch (e) {
       const notOpen = e instanceof ApiError && e.code === "CLAIM_NOT_OPEN";
       setMsg(notOpen ? e.message : "Could not mark delivered. Try again.");
@@ -126,7 +128,7 @@ function Run({ c, need, v, onDone }: { c: Claim; need: Need; v: Volunteer; onDon
       {status === "CLAIMED" && (
         <div className="flex flex-col gap-3 border-t border-border pt-3">
           <Countdown expiresAt={c.expiresAt} />
-          <button disabled={busy} onClick={go} aria-label={`Delivered: ${plural(c.qty, need.itemLabel)}`} className="h-12 w-full rounded-xl bg-primary font-semibold text-on-primary shadow-[0_0_18px_rgba(242,163,58,0.25)] disabled:opacity-50">
+          <button disabled={busy} aria-busy={busy} onClick={go} aria-label={`Delivered: ${plural(c.qty, need.itemLabel)}`} className="press h-12 w-full rounded-xl bg-primary font-semibold text-on-primary shadow-[0_0_18px_rgba(242,163,58,0.25)] disabled:opacity-50">
             Delivered
           </button>
         </div>
@@ -185,16 +187,21 @@ function History({ runs }: { runs: Run_[] | null }) {
 }
 
 const chip = (on: boolean) =>
-  `min-h-11 rounded-full border px-4 text-sm ${on ? "border-primary bg-primary/15 font-semibold text-primary" : "border-border-strong"}`;
+  `press min-h-11 rounded-full border px-4 text-sm ${on ? "border-primary bg-primary/15 font-semibold text-primary" : "border-border-strong"}`;
 
 function Signed({ v, view }: { v: Volunteer; view: string | null }) {
   const needs = useNeeds();
-  const runs = usePoll(() => getClaims(v.id));
+  const runs = usePoll(() => getClaims(v.id), 5000, `claims:${v.id}`);
   const w = useWeather();
   const [item, setItem] = useState<string | null>(null);
   const [sort, setSort] = useState<"deadline" | "need">("deadline");
   const [toast, setToast] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
+  // Show the server's answer to a claim or Delivered now; the refresh below still confirms it.
+  const apply = (res?: Res) => {
+    if (res && needs.data) needs.mutate(needs.data.map((n) => (n.needId === res.need.needId ? res.need : n)));
+    if (res && runs.data) runs.mutate(runs.data.some((r) => r.claim.claimId === res.claim.claimId) ? runs.data.map((r) => (r.claim.claimId === res.claim.claimId ? res : r)) : [...runs.data, res]);
+  };
 
   const open = needs.data?.filter((n) => n.remaining > 0);
   const byItem = new Map<string, { label: string; n: number }>();
@@ -218,7 +225,7 @@ function Signed({ v, view }: { v: Volunteer; view: string | null }) {
       href={`/v/?view=${id}`}
       onClick={goView(id)}
       aria-current={view === id ? "page" : undefined}
-      className={`flex min-h-11 items-center justify-center rounded-full px-4 text-center ${view === id ? "bg-primary font-semibold text-on-primary shadow-[0_0_18px_rgba(242,163,58,0.55)]" : "text-text-muted"}`}
+      className={`press flex min-h-11 items-center justify-center rounded-full px-4 text-center ${view === id ? "bg-primary font-semibold text-on-primary shadow-[0_0_18px_rgba(242,163,58,0.55)]" : "text-text-muted"}`}
     >
       {label}
     </a>
@@ -274,8 +281,9 @@ function Signed({ v, view }: { v: Volunteer; view: string | null }) {
                     key={n.needId}
                     need={n}
                     v={v}
-                    onDone={(m) => {
+                    onDone={(m, res) => {
                       setToast(m);
+                      apply(res);
                       needs.refresh();
                       runs.refresh();
                     }}
@@ -298,8 +306,9 @@ function Signed({ v, view }: { v: Volunteer; view: string | null }) {
                   c={c}
                   need={need}
                   v={v}
-                  onDone={(m) => {
+                  onDone={(m, res) => {
                     if (m) setToast(m);
+                    apply(res);
                     runs.refresh();
                     needs.refresh();
                   }}

@@ -20,11 +20,11 @@ type Item = { shelter: UncoveredShelter["shelter"]; needId: string; item: string
 
 const minsLeft = (deadline: string) => Math.floor((Date.parse(deadline) - Date.now()) / 60000);
 const chip = (on: boolean) =>
-  `min-h-11 rounded-full border px-4 text-sm ${on ? "border-primary bg-primary/15 font-semibold text-primary" : "border-border-strong"}`;
+  `press min-h-11 rounded-full border px-4 text-sm ${on ? "border-primary bg-primary/15 font-semibold text-primary" : "border-border-strong"}`;
 const pill = "inline-flex items-center gap-1.5 rounded-full border border-danger/40 bg-bg/40 px-3 py-1 text-sm";
 const sos = (i: Item) => `Urgent: ${plural(i.remaining, i.itemLabel)} still needed at ${i.shelter.name}, ${i.shelter.area}. Can you help?`;
 
-function UncoveredCard({ i, v, onDone, onShare }: { i: Item; v: Volunteer | null; onDone: (m: string) => void; onShare: (i: Item) => void }) {
+function UncoveredCard({ i, v, onDone, onShare }: { i: Item; v: Volunteer | null; onDone: (m: string, res: { need: Need }) => void; onShare: (i: Item) => void }) {
   const c = useClaim({ ...i, shelterName: i.shelter.name }, v ?? { id: "", name: "" }, onDone);
   const total = i.need?.total ?? i.remaining;
   const way = i.need?.pending ?? 0;
@@ -32,7 +32,7 @@ function UncoveredCard({ i, v, onDone, onShare }: { i: Item; v: Volunteer | null
   const red = minsLeft(i.deadline) < 60;
   const hi = hindiFor(i.item);
   const join = (txt: string) => (
-    <Link href="/v/" className="flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 font-semibold text-on-primary shadow-[0_0_18px_rgba(242,163,58,0.25)]">
+    <Link prefetch={false} href="/v/" className="press flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 font-semibold text-on-primary shadow-[0_0_18px_rgba(242,163,58,0.25)]">
       {txt} <ArrowRight size={16} aria-hidden="true" />
     </Link>
   );
@@ -64,8 +64,9 @@ function UncoveredCard({ i, v, onDone, onShare }: { i: Item; v: Volunteer | null
             <button
               type="button"
               disabled={c.busy || c.max < 1}
+              aria-busy={c.busy}
               onClick={() => c.go(c.max)}
-              className="flex h-11 items-center gap-2 rounded-xl bg-primary px-4 font-semibold capitalize text-on-primary shadow-[0_0_18px_rgba(242,163,58,0.25)] disabled:opacity-50"
+              className="press flex h-11 items-center gap-2 rounded-xl bg-primary px-4 font-semibold capitalize text-on-primary shadow-[0_0_18px_rgba(242,163,58,0.25)] disabled:opacity-50"
             >
               Claim All {plural(c.max, i.itemLabel)} <ArrowRight size={16} aria-hidden="true" />
             </button>
@@ -76,7 +77,7 @@ function UncoveredCard({ i, v, onDone, onShare }: { i: Item; v: Volunteer | null
             <span className="tabular-nums text-sm text-text-muted">{fmt(i.remaining)} left</span>
           </>
         )}
-        <button type="button" onClick={() => onShare(i)} className="flex h-11 items-center gap-2 rounded-xl border border-border-strong px-4 sm:ml-auto">
+        <button type="button" onClick={() => onShare(i)} className="press flex h-11 items-center gap-2 rounded-xl border border-border-strong px-4 sm:ml-auto">
           Share Urgent Need <Share2 size={16} aria-hidden="true" />
         </button>
       </div>
@@ -88,7 +89,7 @@ function UncoveredCard({ i, v, onDone, onShare }: { i: Item; v: Volunteer | null
 }
 
 export default function Uncovered() {
-  const { data, error, refresh } = usePoll(getUncovered);
+  const { data, error, refresh, mutate } = usePoll(getUncovered, 5000, "uncovered");
   const needs = useNeeds();
   const [v, setV] = useState<Volunteer | null>(null);
   const [origin, setOrigin] = useState("");
@@ -120,8 +121,11 @@ export default function Uncovered() {
     if (navigator.share) await navigator.share({ title: "Kambal Run", text, url: link }).catch(() => {});
     else await copy(`${text} ${link}`, "Link copied. Paste it to share.");
   };
-  const done = (m: string) => {
+  const done = (m: string, res: { need: Need }) => {
     setToast(m);
+    const { needId, remaining } = res.need;
+    if (needs.data) needs.mutate(needs.data.map((n) => (n.needId === needId ? res.need : n)));
+    if (data) mutate(data.map((s) => ({ ...s, needs: s.needs.map((n) => (n.needId === needId ? { ...n, remaining } : n)).filter((n) => n.remaining > 0) })).filter((s) => s.needs.length));
     refresh();
     needs.refresh();
   };

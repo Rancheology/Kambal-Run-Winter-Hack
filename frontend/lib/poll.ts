@@ -7,9 +7,13 @@ const listeners = new Set<() => void>();
 const subscribe = (cb: () => void) => (listeners.add(cb), () => void listeners.delete(cb));
 export const useLastOk = () => useSyncExternalStore(subscribe, () => lastOk, () => null);
 
-export function usePoll<T>(fetcher: () => Promise<T>, intervalMs = 5000) {
-  const [data, setData] = useState<T | null>(null);
+// Last good result per key: a revisited page shows it at once while the refetch runs.
+const cache = new Map<string, unknown>();
+
+export function usePoll<T>(fetcher: () => Promise<T>, intervalMs = 5000, key?: string) {
+  const [data, setData] = useState<T | null>(() => (key ? ((cache.get(key) as T | undefined) ?? null) : null));
   const [error, setError] = useState<unknown>(null);
+  const gen = useRef(0); // bumped by mutate: a GET that started before it is stale
   const ref = useRef(fetcher);
   useEffect(() => {
     ref.current = fetcher;
@@ -17,14 +21,28 @@ export function usePoll<T>(fetcher: () => Promise<T>, intervalMs = 5000) {
 
   const refresh = useCallback(async () => {
     try {
-      setData(await ref.current());
+      const g = gen.current;
+      const next = await ref.current();
+      if (g !== gen.current) return;
+      if (key) cache.set(key, next);
+      setData(next);
       setError(null);
       lastOk = Date.now();
       listeners.forEach((l) => l());
     } catch (e) {
       setError(e);
     }
-  }, []);
+  }, [key]);
+
+  // Show a POST response now; the next poll still confirms it.
+  const mutate = useCallback(
+    (next: T) => {
+      gen.current++;
+      if (key) cache.set(key, next);
+      setData(next);
+    },
+    [key],
+  );
 
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -44,5 +62,5 @@ export function usePoll<T>(fetcher: () => Promise<T>, intervalMs = 5000) {
     };
   }, [refresh, intervalMs]);
 
-  return { data, error, refresh };
+  return { data, error, refresh, mutate };
 }

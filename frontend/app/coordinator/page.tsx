@@ -26,7 +26,7 @@ const STORE = "kr-coordinator-key";
 const BAD_KEY = "That passcode didn't work.";
 const ctl =
   "h-11 w-full rounded-xl border border-border-strong bg-surface px-3";
-const btn = "min-h-11 rounded-xl px-4 font-semibold disabled:opacity-50";
+const btn = "press min-h-11 rounded-xl px-4 font-semibold disabled:opacity-50";
 const primary = `${btn} bg-primary text-on-primary`;
 const secondary = `${btn} border border-border-strong`;
 const ist = (iso: string) =>
@@ -130,7 +130,7 @@ function Intake({
   k: string;
   needs: Need[] | null;
   onAuth: () => void;
-  onApproved: (n: number) => void;
+  onApproved: (created: Need[]) => void;
 }) {
   const weather = useWeather();
   const [shelters, setShelters] = useState<Shelter[]>([]);
@@ -173,7 +173,7 @@ function Intake({
         draftId: r.draftId,
         needs: r.needs,
         questions: r.questions,
-        language: r.language,
+        language: r.language,
       });
     } catch (e) {
       if (
@@ -186,7 +186,7 @@ function Intake({
           draftId: e.detail.draftId,
           needs: [blank()],
           questions: [],
-          language: "",
+          language: "",
           manual: true,
         });
         setError("Couldn't read this message. Fill it in by hand.");
@@ -208,8 +208,7 @@ function Intake({
         forWhom: n.forWhom,
         deadline: n.deadline!,
       }));
-      await approveNeeds(k, draft.draftId, needs);
-      onApproved(needs.length);
+      onApproved((await approveNeeds(k, draft.draftId, needs)).needs);
     } catch (e) {
       fail(e);
     }
@@ -275,7 +274,7 @@ function Intake({
                 <span className="flex items-center gap-3">
                   <span className="tabular-nums">{text.length.toLocaleString("en-US")} / 2,000</span>
                   {draft && !draft.manual && (
-                    <button className="flex min-h-11 items-center gap-1 font-semibold text-primary" disabled={busy || !text.trim()} onClick={read}>
+                    <button className="press flex min-h-11 items-center gap-1 font-semibold text-primary" disabled={busy || !text.trim()} aria-busy={busy} onClick={read}>
                       Re-parse Request <RotateCw size={14} aria-hidden="true" />
                     </button>
                   )}
@@ -283,7 +282,7 @@ function Intake({
               </div>
             </div>
             {!(draft && !draft.manual) && (
-              <button className={`${primary} self-start`} disabled={busy || !text.trim() || !shelterId} onClick={read}>
+              <button className={`${primary} self-start`} disabled={busy || !text.trim() || !shelterId} aria-busy={busy} onClick={read}>
                 {busy && !draft ? "Reading..." : "Read request"}
               </button>
             )}
@@ -333,7 +332,7 @@ function Intake({
               >
                 <Trash2 size={16} aria-hidden="true" /> Discard Request
               </button>
-              <button className={`${primary} flex items-center gap-2`} disabled={busy || !draft.needs.every(valid)} onClick={approve}>
+              <button className={`${primary} flex items-center gap-2`} disabled={busy || !draft.needs.every(valid)} aria-busy={busy} onClick={approve}>
                 Approve &amp; Post to Volunteer Board <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
@@ -552,7 +551,7 @@ function Summary({ k, onAuth }: { k: string; onAuth: () => void }) {
 }
 
 function Authed({ k, view, onAuth }: { k: string; view: string; onAuth: () => void }) {
-  const { data, error, refresh } = usePoll(getNeeds);
+  const { data, error, refresh, mutate } = usePoll(getNeeds, 5000, "needs");
   const [toast, setToast] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
   const active = data?.filter((n) => n.remaining > 0).length;
@@ -572,9 +571,10 @@ function Authed({ k, view, onAuth }: { k: string; view: string; onAuth: () => vo
               <Tag
                 key={href}
                 href={href}
+                prefetch={on === undefined ? false : undefined}
                 onClick={on === undefined ? undefined : goView(href.split("=")[1])}
                 aria-current={on ? "page" : undefined}
-                className={`flex min-h-11 items-center rounded-full border px-4 ${on ? "border-primary bg-primary font-semibold text-on-primary" : "border-border-strong"}`}
+                className={`press flex min-h-11 items-center rounded-full border px-4 ${on ? "border-primary bg-primary font-semibold text-on-primary" : "border-border-strong"}`}
               >
                 {label}
               </Tag>
@@ -590,8 +590,9 @@ function Authed({ k, view, onAuth }: { k: string; view: string; onAuth: () => vo
           k={k}
           needs={data}
           onAuth={onAuth}
-          onApproved={(n) => {
-            setToast(`Approved. ${n} request(s) are live.`);
+          onApproved={(created) => {
+            setToast(`Approved. ${created.length} request(s) are live.`);
+            if (data) mutate([...data, ...created]);
             refresh();
             goView("board")();
           }}
