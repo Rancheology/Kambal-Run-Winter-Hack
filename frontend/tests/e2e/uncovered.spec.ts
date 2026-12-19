@@ -7,7 +7,7 @@ test("C3 lists shelters in API order with remaining and countdown", async ({ pag
   await page.goto("/uncovered/");
   await expect(page.getByText("20 left")).toBeVisible();
   await expect(page.getByText("7 left")).toBeVisible();
-  const heads = await page.getByRole("heading", { level: 2 }).allTextContents();
+  const heads = await page.locator("article h3").allTextContents();
   expect(heads).toEqual(["Shelter A (simulated)", "Shelter B (simulated)"]);
   await expect(page.getByText(/^\d+ min left$/)).toBeVisible();
   await expect(page.getByText(/^\d+ h \d+ min left$/)).toBeVisible();
