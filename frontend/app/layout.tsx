@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Noto_Sans, Noto_Sans_Devanagari } from "next/font/google";
+import { Mukta } from "next/font/google";
 import "./globals.css";
 
-const notoSans = Noto_Sans({ variable: "--font-noto-sans", subsets: ["latin"], display: "swap" });
-const notoDeva = Noto_Sans_Devanagari({
-  variable: "--font-noto-deva",
-  subsets: ["devanagari"],
-  display: "swap",
-});
+// One family covers Latin and Devanagari.
+const mukta = Mukta({ variable: "--font-mukta", subsets: ["latin", "devanagari"], weight: ["400", "500", "600", "700"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "Kambal Run",
@@ -27,9 +23,9 @@ function Logo() {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${notoSans.variable} ${notoDeva.variable}`}>
+    <html lang="en" className={mukta.variable}>
       <body className="min-h-screen">
-        <header className="border-b border-border bg-surface">
+        <header className="border-b border-border">
           <div className="mx-auto flex max-w-[720px] items-center px-4 py-2">
             <Link href="/" className="flex min-h-11 items-center gap-2 text-lg font-semibold">
               <Logo />
