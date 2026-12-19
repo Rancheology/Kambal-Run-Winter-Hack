@@ -6,6 +6,7 @@ import { mockApi as volMock, claimRec, need as volNeed, API, json } from "../tes
 // Inputs from env only. MOCK=1 routes https://api.test with the e2e fixtures (local proof run; never for the live run).
 const MOCK = process.env.MOCK === "1";
 const OUT = path.resolve(process.env.OUT ?? "../docs/media");
+if (!MOCK && !(process.env.BASE_URL && process.env.KR_KEY)) throw new Error("Set BASE_URL and KR_KEY (and optionally OUT) before running the live capture.");
 const KEY = MOCK ? MOCK_KEY : (process.env.KR_KEY ?? "");
 const MESSAGE = "30 kambal aur 10 bachon ke jacket chahiye, 11 baje tak";
 const LAPSE_WAIT_MS = 130_000; // demo claim window is 120 s
@@ -58,7 +59,7 @@ test("screens: home, summary", async ({ page }) => {
   await page.goto("/");
   await shot(page, "home");
   await coordinatorSignIn(page);
-  await page.goto("/coordinator/?view=summary"); // same tab keeps the passcode in sessionStorage
+  await page.getByRole("navigation", { name: "Coordinator" }).getByRole("link", { name: "Summary" }).click();
   await page.getByRole("button", { name: "Write tonight’s summary" }).click();
   await expect(page.getByRole("table")).toBeVisible({ timeout: 60_000 });
   await shot(page, "c-summary");
@@ -83,31 +84,34 @@ test("01-intake-approve", async ({ page }) => {
 });
 
 test("02-claim-race", async ({ browser, baseURL, viewport, deviceScaleFactor }) => {
-  const phone = async (name: string, lostWith?: number) => {
-    const ctx = await browser.newContext({ baseURL, viewport, deviceScaleFactor, recordVideo: { dir: "media-out/race", size: viewport! } });
+  const phone = async (name: string, lost = false) => {
+    const ctx = await browser.newContext({ baseURL, viewport, deviceScaleFactor, recordVideo: { dir: path.resolve(__dirname, "../media-out/race"), size: viewport! } });
     const page = await ctx.newPage();
     if (MOCK) {
-      const lost = { status: 409, body: { error: { code: "NOT_ENOUGH_LEFT", message: `Only ${lostWith} left now`, remaining: lostWith } } };
-      await volMock(page, { needs: [volNeed()], ...(lostWith ? { claimResponse: lost } : {}) });
+      const refused = { status: 409, body: { error: { code: "NOT_ENOUGH_LEFT", message: "Only 10 left now", remaining: 10 } } };
+      await volMock(page, { needs: [volNeed()], ...(lost ? { claimResponse: refused } : {}) });
     }
     if (name === "Aman") await page.goto("/v/").then(() => shot(page, "v-join"));
     await join(page, name);
     if (name === "Aman") await shot(page, "v-needs");
-    await blankets(page).getByLabel("Quantity").fill(lostWith ? "30" : "10");
+    await blankets(page).getByLabel("Quantity").fill("20");
     await pause(page);
     return page;
   };
   const a = await phone("Aman");
-  const b = await phone("Fatima", 20);
-  // Shared barrier: both taps fire together, so DynamoDB decides who wins.
-  await Promise.all([
-    a.getByRole("button", { name: /^Claim \d+$/ }).first().click(),
-    b.getByRole("button", { name: /^Claim \d+$/ }).first().click(),
-  ]);
-  await Promise.all([expect(outcome(a)).toBeVisible(), expect(outcome(b)).toBeVisible()]);
-  await pause(a, 2500);
-  await save(a, "02a-phone-a");
-  await save(b, "02b-phone-b");
+  const b = await phone("Fatima", true);
+  try {
+    // Both ask for 20 of 30: exactly one wins, the other always sees "Only 10 left now".
+    await Promise.all([
+      blankets(a).getByRole("button", { name: "Claim 20" }).click(),
+      blankets(b).getByRole("button", { name: "Claim 20" }).click(),
+    ]);
+    await Promise.all([expect(outcome(a)).toBeVisible(), expect(outcome(b)).toBeVisible()]);
+    await pause(a, 2500);
+  } finally {
+    await save(a, "02a-phone-a");
+    await save(b, "02b-phone-b");
+  }
 });
 
 test("03-lapse-reopen", async ({ page }) => {
