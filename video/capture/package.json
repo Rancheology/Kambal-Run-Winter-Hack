@@ -1,0 +1,2 @@
+{ "name": "kambal-capture", "private": true, "type": "module", "scripts": { "capture": "tsx capture.ts" },
+  "dependencies": { "playwright": "^1.66.1", "tsx": "^4", "@types/node": "^20", "typescript": "^5" } }
