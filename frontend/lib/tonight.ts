@@ -53,7 +53,7 @@ export const recentNeeds = (needs: Need[]) =>
 
 const allClaims = (needs: Need[]) => needs.flatMap((n) => Object.values(n.claims ?? {}));
 export const volunteersEnRoute = (needs: Need[]) => new Set(allClaims(needs).filter((c) => c.status === "CLAIMED").map((c) => c.volunteerId)).size;
-export const volunteersTonight = (needs: Need[]) => new Set(allClaims(needs).map((c) => c.volunteerId)).size;
+export const volunteersTonight = (needs: Need[]) => new Set(allClaims(needs).filter((c) => c.status !== "LAPSED").map((c) => c.volunteerId)).size;
 export function onTimePct(needs: Need[]) {
   const cs = allClaims(needs);
   const d = cs.filter((c) => c.status === "DELIVERED").length;

@@ -18,7 +18,7 @@ export default function CountdownChip({ deadline, till }: { deadline: string; ti
         ? "bg-warning-bg text-warning-text border-warning-text"
         : "bg-bg text-text-muted border-border";
   const text = mins < 0 ? "Past deadline" : mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min left` : `${mins} min left`;
-  const at = new Date(deadline).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(":00", "");
+  const at = new Date(deadline).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).replace(":00", "");
   return (
     <span className={`tabular-nums inline-flex items-center gap-1 rounded-full border py-1 ${till ? "px-2.5 text-xs" : "px-3 text-sm"} ${tone}`}>
       <Clock size={14} aria-hidden="true" />

@@ -60,3 +60,15 @@ test("bad claim data and a covered shelter do not break the page", async ({ page
   await expect(page.getByTestId("feed-item")).toHaveCount(1);
   await expect(page.locator("body")).not.toContainText("NaN");
 });
+
+test.describe("IST deadline", () => {
+  test.use({ timezoneId: "America/New_York" });
+  test("deadline time is shown in IST whatever the browser timezone", async ({ page }) => {
+    // expected text is computed for Asia/Kolkata while the browser runs in New York
+    const d = new Date(Date.now() + 3600_000 * 2).toISOString();
+    await mockApi(page, { needs: [need({ needId: "z", deadline: d, remaining: 5, total: 5, delivered: 0 })] });
+    const ist = new Date(d).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).replace(":00", "");
+    await page.goto("/tonight/");
+    await expect(page.getByTestId("shelter-row")).toContainText(`till ${ist}`);
+  });
+});

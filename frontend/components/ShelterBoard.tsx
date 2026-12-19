@@ -9,7 +9,8 @@ import CountdownChip from "./CountdownChip";
 import SegmentedBar from "./SegmentedBar";
 
 const dot = { CLAIMED: "bg-seg-way", DELIVERED: "bg-seg-delivered", LAPSED: "bg-text-muted" };
-const urgent = (r: ShelterRow) => r.remaining > 0 && r.deadline !== null && Date.parse(r.deadline) - Date.now() < 3600_000;
+const minsLeft = (r: ShelterRow) => (r.deadline ? Date.parse(r.deadline) - Date.now() : NaN);
+const urgent = (r: ShelterRow) => r.remaining > 0 && minsLeft(r) >= 0 && minsLeft(r) < 3600_000; // past-deadline shelters are not "urgent"
 const filters = {
   all: { label: "All Shelters", test: () => true },
   urgent: { label: "Urgent Needs", test: urgent },

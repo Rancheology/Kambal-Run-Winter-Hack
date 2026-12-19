@@ -16,6 +16,8 @@ function Pill({ tone, children }: { tone: keyof typeof tones; children: React.Re
   return <span className={`shrink-0 self-start rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tones[tone]}`}>{children}</span>;
 }
 
+const urgent = (n: Need) => n.remaining > 0 && Date.parse(n.deadline) - Date.now() < 3600_000;
+
 export default function ActivityFeed({ needs }: { needs: Need[] }) {
   const claims = latestClaims(needs);
   // new requests from the last hour sit in the feed by time, next to the claims
@@ -58,11 +60,11 @@ export default function ActivityFeed({ needs }: { needs: Need[] }) {
                   </span>
                   <div className="min-w-[11rem] flex-1">
                     <p>
-                      New request: {plural(n.total, n.itemLabel)}{hindiFor(n.item) ? ` (${hindiFor(n.item)})` : ""} added for {shelterShort(n.shelterName)}
+                      New request: {plural(n.total, n.itemLabel)}{hindiFor(n.item) && <span lang="hi"> ({hindiFor(n.item)})</span>} added for {shelterShort(n.shelterName)}
                     </p>
                     <p className="text-xs text-text-muted">{ago(n.createdAt)}</p>
                   </div>
-                  <Pill tone="red"><AlertTriangle size={11} aria-hidden="true" className="mr-1 inline" />Urgent</Pill>
+                  {urgent(n) ? <Pill tone="red"><AlertTriangle size={11} aria-hidden="true" className="mr-1 inline" />Urgent</Pill> : <Pill tone="blue">New</Pill>}
                 </li>
               ) : null,
             )}
