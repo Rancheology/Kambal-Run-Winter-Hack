@@ -102,7 +102,7 @@ const SHOTS = {
   ],
   2: [{file: "ddb.png", from: 0, to: 240, zoom: {at: 30, x: 625, y: 595, w: 1255, h: 265}}],
 } as const;
-const CAPTION = {1: "Every claim runs its own Step Functions workflow.", 2: "Needs, shelters and claims in one DynamoDB table."};
+const CAPTION = {1: "Every claim runs its own Step Functions workflow.", 2: "Needs and shelters in one DynamoDB table."};
 
 /** 8 s slot showing the user's AWS console screenshots, one eased zoom per image. */
 export const ConsoleSlot: React.FC<{n: 1 | 2}> = ({n}) => {
