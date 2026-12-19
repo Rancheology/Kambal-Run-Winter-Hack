@@ -1,0 +1,41 @@
+flowchart TB
+  phone["Phone browser<br/>(coordinator, shelter, volunteer)"]
+  subgraph AWS["AWS (one Region)"]
+    direction TB
+    amp["Amplify Hosting<br/>static Next.js"]
+    apigw["API Gateway<br/>HTTP API"]
+    api["ApiFunction<br/>(Python)"]
+    intake["IntakeFunction<br/>Strands agent"]
+    summ["SummaryFunction<br/>(stretch)"]
+    bed["Bedrock<br/>Nova Lite"]
+    ddb[("DynamoDB<br/>table kambal-run")]
+    sfn["Step Functions Standard<br/>ClaimWindow"]
+    cs["ClaimStartFunction<br/>stores task token"]
+    lapse["LapseFunction<br/>reopens the claim"]
+    sns["SNS topic<br/>kambal-run-alerts"]
+  end
+  mail["Email alert"]
+
+  phone -- "static files" --> amp
+  phone -- "fetch, JSON" --> apigw
+  apigw --> api
+  apigw --> intake
+  apigw --> summ
+  intake -- "converse" --> bed
+  summ -- "converse" --> bed
+  api -- "conditional update" --> ddb
+  api -- "StartExecution name=claimId" --> sfn
+  api -- "SendTaskSuccess (delivered)" --> sfn
+  sfn -- "invoke" --> cs
+  cs -- "store task token" --> ddb
+  sfn -- "waitForTaskToken + timeout" --> sfn
+  sfn -- "on timeout" --> lapse
+  lapse -- "conditional update" --> ddb
+  lapse -- "publish" --> sns
+  sns --> mail
+
+  classDef aws fill:#EEF2FB,stroke:#2F4BA0,stroke-width:2px,color:#1b2a5c
+  classDef out fill:#F6F6F6,stroke:#888,color:#333
+  class amp,apigw,api,intake,summ,bed,ddb,sfn,cs,lapse,sns aws
+  class phone,mail out
+  style AWS fill:#FAFBFE,stroke:#2F4BA0,stroke-dasharray:5 3
