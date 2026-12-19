@@ -92,9 +92,12 @@ export default function Header() {
   const sub = subtitle[path];
   const strip = useRef<HTMLElement>(null);
   useEffect(() => {
-    // on phones the pill row scrolls; keep the current page in view
-    const cur = strip.current?.querySelector<HTMLElement>("[aria-current=page]");
-    if (cur && strip.current) strip.current.scrollLeft = cur.offsetLeft - strip.current.clientWidth / 2 + cur.offsetWidth / 2;
+    // below ~340px the pill row scrolls; move it only as far as needed to show the whole current label
+    const el = strip.current;
+    const cur = el?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!el || !cur) return;
+    if (cur.offsetLeft < el.scrollLeft) el.scrollLeft = cur.offsetLeft - 4;
+    else if (cur.offsetLeft + cur.offsetWidth > el.scrollLeft + el.clientWidth) el.scrollLeft = cur.offsetLeft + cur.offsetWidth - el.clientWidth + 4;
   }, [path]);
   return (
     <header className="border-b border-border">
@@ -112,14 +115,14 @@ export default function Header() {
         <nav
           ref={strip}
           aria-label="Main"
-          className="order-last flex w-full gap-1 overflow-x-auto rounded-xl border border-border bg-surface/60 p-1 [scrollbar-width:none] lg:order-none lg:w-auto"
+          className="order-last flex w-full gap-0.5 overflow-x-auto rounded-xl border border-border bg-surface/60 p-1 [scrollbar-width:none] lg:order-none lg:w-auto"
         >
           {nav.map(({ href, label }) => (
             <Link
               key={href}
               href={href}
               aria-current={path === href ? "page" : undefined}
-              className="flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-text-muted hover:text-text aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-on-primary sm:px-4"
+              className="flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-1.5 text-[13px] font-medium text-text-muted hover:text-text aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-on-primary sm:px-4 sm:text-sm"
             >
               {label}
             </Link>
