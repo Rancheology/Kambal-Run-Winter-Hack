@@ -229,11 +229,11 @@ test("12 coordinator intake: skeletons, original + language tag, Nova badge", as
   await page.getByRole("button", { name: "Read request" }).click();
   await expect(page.locator(".animate-pulse").first()).toBeVisible();
   await expect(page.getByText("Read by Amazon Nova")).toHaveCount(2, { timeout: 6000 });
-  await expect(page.getByText("Hinglish", { exact: true })).toBeVisible();
-  await expect(page.getByText("30 kambal chahiye").first()).toBeVisible();
+  await expect(page.getByText("Original Message (Hinglish)")).toBeVisible();
+  await expect(page.getByLabel("Original Message (Hinglish)")).toHaveValue("30 kambal chahiye");
 });
 
-test("12 intake two columns at 1440", async ({ page }, info) => {
+test("12 intake three columns at 1440", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "1440 check");
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockCoord(page, {});
@@ -241,10 +241,11 @@ test("12 intake two columns at 1440", async ({ page }, info) => {
   await page.getByLabel("Caretaker's message").fill("30 kambal chahiye");
   await page.getByRole("button", { name: "Read request" }).click();
   await expect(page.getByText("Read by Amazon Nova").first()).toBeVisible();
-  const o = (await page.locator("section", { hasText: "Original message" }).last().boundingBox())!;
-  const d = (await page.getByText("Read by Amazon Nova").first().locator("xpath=ancestor::*[contains(@class,'card')][1]").boundingBox())!;
-  expect(Math.abs(o.x - d.x)).toBeGreaterThan(100);
-  expect(o.y < d.y + d.height && d.y < o.y + o.height, `o=${JSON.stringify(o)} d=${JSON.stringify(d)}`).toBe(true);
+  const l = (await page.getByRole("button", { name: /Shelter A/ }).boundingBox())!;
+  const o = (await page.getByLabel("Original Message (Hinglish)").boundingBox())!;
+  const r = (await page.getByText("Live Coordinator Metrics").boundingBox())!;
+  expect(l.x + 100).toBeLessThan(o.x);
+  expect(o.x + 100).toBeLessThan(r.x);
 });
 
 test("13 /tonight: LAPSED shows 'Reopened automatically', CLAIMED does not", async ({ page }) => {

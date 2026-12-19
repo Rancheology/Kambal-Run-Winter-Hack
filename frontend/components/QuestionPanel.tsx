@@ -1,18 +1,17 @@
-import { HelpCircle } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 
 export default function QuestionPanel({ questions }: { questions: string[] }) {
   if (questions.length === 0) return null;
   return (
-    <section className="card border-warning-text bg-warning-bg p-4 text-warning-text" aria-label="Questions from the reader">
-      <h2 className="flex items-center gap-2 font-semibold">
-        <HelpCircle size={20} aria-hidden="true" />
-        Check these
-      </h2>
-      <ul className="mt-2 list-disc pl-6">
+    <section className="flex items-start gap-3 rounded-xl border border-warning-text bg-warning-bg p-3 text-warning-text" aria-label="Questions from the reader">
+      <AlertTriangle size={20} aria-hidden="true" className="mt-0.5 shrink-0" />
+      <div className="flex flex-col gap-1">
         {questions.map((q) => (
-          <li key={q}>{q}</li>
+          <p key={q}>
+            <strong>Clarification needed:</strong> {q}
+          </p>
         ))}
-      </ul>
+      </div>
     </section>
   );
 }

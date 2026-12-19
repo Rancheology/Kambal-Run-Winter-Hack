@@ -2,7 +2,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Inbox } from "lucide-react";
+import { Inbox, RefreshCw, Thermometer, Clock, ArrowRight, Trash2, RotateCw } from "lucide-react";
 import DraftCard from "@/components/DraftCard";
 import EmptyState from "@/components/EmptyState";
 import NeedCard from "@/components/NeedCard";
@@ -16,9 +16,11 @@ import {
   intake,
   summary,
 } from "@/lib/api";
-import type { ClaimStatus, DraftNeed, Shelter, SummaryFacts } from "@/lib/api";
+import type { ClaimStatus, DraftNeed, Need, Shelter, SummaryFacts } from "@/lib/api";
 import { plural } from "@/lib/format";
 import { usePoll } from "@/lib/poll";
+import { shelterShort, shelterTitle } from "@/lib/tonight";
+import { coldLabel, useWeather } from "@/lib/weather";
 
 const STORE = "kr-coordinator-key";
 const BAD_KEY = "That passcode didn't work.";
@@ -27,13 +29,14 @@ const ctl =
 const btn = "min-h-11 rounded-xl px-4 font-semibold disabled:opacity-50";
 const primary = `${btn} bg-primary text-on-primary`;
 const secondary = `${btn} border border-border-strong`;
+const ist = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 type Draft = {
   draftId: string;
   needs: DraftNeed[];
   questions: string[];
   language: string;
-  sent: string; // the text that was read, not the live textarea
   manual?: boolean;
 };
 
@@ -120,13 +123,16 @@ function Passcode({
 
 function Intake({
   k,
+  needs,
   onAuth,
   onApproved,
 }: {
   k: string;
+  needs: Need[] | null;
   onAuth: () => void;
   onApproved: (n: number) => void;
 }) {
+  const weather = useWeather();
   const [shelters, setShelters] = useState<Shelter[]>([]);
   const [shelterId, setShelterId] = useState("");
   const [text, setText] = useState("");
@@ -167,8 +173,7 @@ function Intake({
         draftId: r.draftId,
         needs: r.needs,
         questions: r.questions,
-        language: r.language,
-        sent: text,
+        language: r.language,
       });
     } catch (e) {
       if (
@@ -181,8 +186,7 @@ function Intake({
           draftId: e.detail.draftId,
           needs: [blank()],
           questions: [],
-          language: "",
-          sent: text,
+          language: "",
           manual: true,
         });
         setError("Couldn't read this message. Fill it in by hand.");
@@ -218,139 +222,190 @@ function Intake({
     );
   const hindi = draft?.language === "hindi" || /[\u0900-\u097F]/.test(text);
 
+  const all = needs ?? [];
+  const mineOf = (id: string) => all.filter((n) => n.shelterId === id);
+  const sel = shelters.find((x) => x.shelterId === shelterId);
+  const mine = mineOf(shelterId);
+  const sum = (key: "delivered" | "pending" | "remaining") => mine.reduce((a, n) => a + n[key], 0);
+  const claims = all.flatMap((n) => Object.values(n.claims ?? {}));
+  const uncovered = all.reduce((a, n) => a + n.remaining, 0);
+  const lang = draft && !draft.manual ? (LANG[draft.language] ?? draft.language[0].toUpperCase() + draft.language.slice(1)) : "";
+  const metric = (label: string, value: string, color: string) => (
+    <div className="flex justify-between gap-2">
+      <dt className="text-text-muted">{label}</dt>
+      <dd className={`font-semibold tabular-nums ${color}`}>{value}</dd>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-[28px] font-bold">Intake</h1>
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-      <div className="flex flex-col gap-4">
-      <div className="card flex flex-col gap-4 p-4">
-      <div className="flex flex-col gap-1">
-        <label htmlFor="shelter" className="text-sm text-text-muted">
-          Shelter
-        </label>
-        <select
-          id="shelter"
-          className={ctl}
-          value={shelterId}
-          onChange={(e) => setShelterId(e.target.value)}
-        >
-          {shelters.map((s) => (
-            <option key={s.shelterId} value={s.shelterId}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="msg" className="text-sm text-text-muted">
-          Caretaker&apos;s message
-        </label>
-        <textarea
-          id="msg"
-          rows={5}
-          maxLength={2000}
-          className="w-full rounded-xl border border-border-strong bg-surface p-3"
-          value={text}
-          lang={hindi ? "hi" : undefined}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <p className="text-sm tabular-nums text-text-muted">
-          {text.length.toLocaleString("en-US")} / 2,000
-        </p>
-      </div>
-      <button
-        className={primary}
-        disabled={busy || !text.trim() || !shelterId}
-        onClick={read}
-      >
-        {busy && !draft ? "Reading..." : "Read request"}
-      </button>
-      </div>
-      <div role="status" className="sr-only">
-        {busy && !draft
-          ? "Reading the message…"
-          : draft && !draft.manual
-            ? `Read ${draft.needs.length} request(s). Check them, then approve.`
-            : ""}
-      </div>
-      {draft && !draft.manual && (
-        <section className="card p-4">
-          <p className="flex items-center gap-2 text-sm text-text-muted">
-            Original message
-            <span className="rounded-full border border-border-strong px-2 py-0.5">
-              {LANG[draft.language] ?? draft.language[0].toUpperCase() + draft.language.slice(1)}
-            </span>
-          </p>
-          <p
-            lang={draft.language === "hindi" || /[\u0900-\u097F]/.test(draft.sent) ? "hi" : undefined}
-            className="mt-1 whitespace-pre-wrap"
-          >
-            {draft.sent}
-          </p>
-        </section>
-      )}
-      </div>
-      <div
-        ref={result}
-        tabIndex={-1}
-        className="flex flex-col gap-4 outline-none"
-      >
-        <div role="alert" className="text-danger empty:hidden">
-          {error}
-        </div>
-        {busy && !draft && (
-          <div aria-hidden="true" className="flex flex-col gap-3">
-            {[0, 1].map((i) => (
-              <div
-                key={i}
-                className="h-40 animate-pulse rounded-2xl bg-border motion-reduce:animate-none"
+      <h1 className="sr-only">Intake</h1>
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[17rem_minmax(0,1fr)_19rem]">
+        <div className="card flex flex-col xl:order-2">
+          <h2 className="border-b border-border px-4 py-3 font-semibold">Request Verification &amp; AI Extraction</h2>
+          <div className="flex flex-col gap-4 p-4">
+            <p className="text-lg font-semibold">{sel ? shelterTitle(sel.name, sel.area).title : "\u00a0"}</p>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="shelter" className="text-sm text-text-muted">
+                Shelter
+              </label>
+              <select id="shelter" className={ctl} value={shelterId} onChange={(e) => setShelterId(e.target.value)}>
+                {shelters.map((s) => (
+                  <option key={s.shelterId} value={s.shelterId}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="msg" className="text-sm text-text-muted">
+                {lang ? `Original Message (${lang})` : "Caretaker's message"}
+              </label>
+              <textarea
+                id="msg"
+                rows={4}
+                maxLength={2000}
+                className="w-full rounded-xl border border-border-strong bg-surface p-3"
+                value={text}
+                lang={hindi ? "hi" : undefined}
+                onChange={(e) => setText(e.target.value)}
               />
-            ))}
-          </div>
-        )}
-        {draft && (
-          <>
-            <QuestionPanel questions={draft.questions} />
-            {draft.needs.map((n, i) => (
-              <DraftCard
-                key={i}
-                id={`d${i}`}
-                draft={n}
-                manual={draft.manual}
-                onChange={(x) => setNeed(i, x)}
-              />
-            ))}
-            {draft.manual && draft.needs.length < 10 && (
-              <button
-                className={secondary}
-                onClick={() =>
-                  setDraft({ ...draft, needs: [...draft.needs, blank()] })
-                }
-              >
-                Add item
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-text-muted">
+                <span>{draft && !draft.manual ? "Transcribed & parsed by Amazon Bedrock Nova" : ""}</span>
+                <span className="flex items-center gap-3">
+                  <span className="tabular-nums">{text.length.toLocaleString("en-US")} / 2,000</span>
+                  {draft && !draft.manual && (
+                    <button className="flex min-h-11 items-center gap-1 font-semibold text-primary" disabled={busy || !text.trim()} onClick={read}>
+                      Re-parse Request <RotateCw size={14} aria-hidden="true" />
+                    </button>
+                  )}
+                </span>
+              </div>
+            </div>
+            {!(draft && !draft.manual) && (
+              <button className={`${primary} self-start`} disabled={busy || !text.trim() || !shelterId} onClick={read}>
+                {busy && !draft ? "Reading..." : "Read request"}
               </button>
             )}
-            <div className="flex gap-3">
+            <div role="status" className="sr-only">
+              {busy && !draft
+                ? "Reading the message…"
+                : draft && !draft.manual
+                  ? `Read ${draft.needs.length} request(s). Check them, then approve.`
+                  : ""}
+            </div>
+            <div ref={result} tabIndex={-1} className="flex flex-col gap-4 outline-none">
+              <div role="alert" className="text-danger empty:hidden">
+                {error}
+              </div>
+              {busy && !draft && (
+                <div aria-hidden="true" className="grid gap-3 md:grid-cols-2">
+                  {[0, 1].map((i) => (
+                    <div key={i} className="h-56 animate-pulse rounded-2xl bg-border motion-reduce:animate-none" />
+                  ))}
+                </div>
+              )}
+              {draft && (
+                <>
+                  <QuestionPanel questions={draft.questions} />
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {draft.needs.map((n, i) => (
+                      <DraftCard key={i} id={`d${i}`} n={i + 1} draft={n} manual={draft.manual} onChange={(x) => setNeed(i, x)} />
+                    ))}
+                  </div>
+                  {draft.manual && draft.needs.length < 10 && (
+                    <button className={`${secondary} self-start`} onClick={() => setDraft({ ...draft, needs: [...draft.needs, blank()] })}>
+                      Add item
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+          {draft && (
+            <div className="flex flex-wrap justify-between gap-3 border-t border-border px-4 py-3">
               <button
-                className={primary}
-                disabled={busy || !draft.needs.every(valid)}
-                onClick={approve}
-              >
-                Approve
-              </button>
-              <button
-                className={secondary}
+                className={`${btn} flex items-center gap-2 border border-danger text-danger`}
                 onClick={() => {
                   setDraft(null);
                   setError("");
                 }}
               >
-                Discard
+                <Trash2 size={16} aria-hidden="true" /> Discard Request
+              </button>
+              <button className={`${primary} flex items-center gap-2`} disabled={busy || !draft.needs.every(valid)} onClick={approve}>
+                Approve &amp; Post to Volunteer Board <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
-          </>
-        )}
-      </div>
+          )}
+        </div>
+
+        <div className="card flex flex-col gap-3 p-4 xl:order-1">
+          <h2 className="font-semibold">Shelters tonight ({shelters.length})</h2>
+          {shelters.map((s) => {
+            const m = mineOf(s.shelterId);
+            const by = new Map<string, number>();
+            m.forEach((n) => by.set(n.itemLabel, (by.get(n.itemLabel) ?? 0) + n.total));
+            const last = m.map((n) => n.createdAt).sort().at(-1);
+            const on = s.shelterId === shelterId;
+            return (
+              <button
+                key={s.shelterId}
+                aria-pressed={on}
+                onClick={() => setShelterId(s.shelterId)}
+                className={`flex min-h-11 flex-col gap-1 rounded-xl border bg-bg/40 p-3 text-left ${on ? "border-primary shadow-[0_0_18px_rgba(242,163,58,0.3)]" : "border-border"}`}
+              >
+                <span className="font-semibold">
+                  {shelterShort(s.name)} • {s.area}
+                </span>
+                <span className="text-sm">
+                  {m.length ? [...by].map(([l, q]) => plural(q, l)).join(", ") : "No request yet"}
+                </span>
+                {last && <span className="text-xs text-text-muted">Latest request {ist(last)}</span>}
+                <span
+                  className={`mt-1 w-fit rounded-full border px-2 py-0.5 text-xs ${m.length ? "border-success/50 bg-success/10 text-success" : "border-border-strong text-text-muted"}`}
+                >
+                  {m.length ? "Live on board" : "Awaiting message"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-col gap-4 xl:order-3">
+          <div className="card flex flex-col gap-3 p-4">
+            <h2 className="font-semibold">{sel ? `${shelterShort(sel.name)} Context` : "Shelter Context"}</h2>
+            {weather && (
+              <p className="flex items-start gap-2 text-sm">
+                <Thermometer size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-text-muted" />
+                <span>
+                  <span className="block text-text-muted">Temperature</span>
+                  {Math.round(weather.tempC)}°C ({coldLabel(Math.round(weather.tempC))})
+                </span>
+              </p>
+            )}
+            <p className="flex items-start gap-2 text-sm">
+              <Clock size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-text-muted" />
+              <span>
+                <span className="block text-text-muted">Current tonight</span>
+                {mine.length
+                  ? `${sum("delivered").toLocaleString("en-IN")} delivered, ${sum("pending").toLocaleString("en-IN")} en route, ${sum("remaining").toLocaleString("en-IN")} remaining`
+                  : "No request yet"}
+              </span>
+            </p>
+          </div>
+          <div className="card flex flex-col gap-3 p-4">
+            <h2 className="font-semibold">Live Coordinator Metrics</h2>
+            <dl className="flex flex-col gap-2 text-sm">
+              {metric("Approved tonight", plural(all.length, "requests"), "text-primary")}
+              {metric("On Volunteer Board", plural(claims.filter((c) => c.status === "CLAIMED").length, "active runs"), "text-seg-way")}
+              {metric("Uncovered Needs", plural(uncovered, "items"), "text-seg-needed")}
+            </dl>
+            <button onClick={() => goView("board")()} className="flex min-h-11 items-center gap-2 border-t border-border pt-3 font-semibold text-primary">
+              View Live Shelter Board <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -362,8 +417,7 @@ const STATUS: Record<ClaimStatus, string> = {
   LAPSED: "Lapsed",
 };
 
-function Board() {
-  const { data, error } = usePoll(() => getNeeds());
+function Board({ data, error }: { data: Need[] | null; error: unknown }) {
   if (!data)
     return (
       <p role="status">{error ? "Couldn't load. Retrying…" : "Loading..."}</p>
@@ -497,13 +551,66 @@ function Summary({ k, onAuth }: { k: string; onAuth: () => void }) {
   );
 }
 
+function Authed({ k, view, onAuth }: { k: string; view: string; onAuth: () => void }) {
+  const { data, error, refresh } = usePoll(getNeeds);
+  const [toast, setToast] = useState<string | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
+  const active = data?.filter((n) => n.remaining > 0).length;
+  const tabs: [string, string, boolean | undefined][] = [
+    ["Intake", "/coordinator/?view=intake", view === "intake"],
+    [`Board${active === undefined ? "" : ` (${active} active)`}`, "/coordinator/?view=board", view === "board"],
+    ["Summary", "/coordinator/?view=summary", view === "summary"],
+    ["Uncovered", "/uncovered/", undefined],
+  ];
+  return (
+    <div className="wide flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <nav aria-label="Coordinator" className="flex flex-wrap gap-2">
+          {tabs.map(([label, href, on]) => {
+            const Tag = on === undefined ? Link : "a"; // Uncovered is another page: keep the router link
+            return (
+              <Tag
+                key={href}
+                href={href}
+                onClick={on === undefined ? undefined : goView(href.split("=")[1])}
+                aria-current={on ? "page" : undefined}
+                className={`flex min-h-11 items-center rounded-full border px-4 ${on ? "border-primary bg-primary font-semibold text-on-primary" : "border-border-strong"}`}
+              >
+                {label}
+              </Tag>
+            );
+          })}
+        </nav>
+        <button className={`${secondary} flex items-center gap-2`} onClick={refresh}>
+          <RefreshCw size={16} aria-hidden="true" /> Live Refresh
+        </button>
+      </div>
+      {view === "intake" ? (
+        <Intake
+          k={k}
+          needs={data}
+          onAuth={onAuth}
+          onApproved={(n) => {
+            setToast(`Approved. ${n} request(s) are live.`);
+            refresh();
+            goView("board")();
+          }}
+        />
+      ) : view === "summary" ? (
+        <Summary k={k} onAuth={onAuth} />
+      ) : (
+        <Board data={data} error={error} />
+      )}
+      <Toast message={toast} onDone={clearToast} />
+    </div>
+  );
+}
+
 function Coordinator() {
   const v = useSearchParams().get("view");
   const view = v === "board" || v === "summary" ? v : "intake";
   const [key, setKey] = useState<string | null | undefined>(undefined); // undefined until mounted
   const [authError, setAuthError] = useState("");
-  const [toast, setToast] = useState<string | null>(null);
-  const clearToast = useCallback(() => setToast(null), []);
 
   // sessionStorage exists only on the client, so read it after mount.
   useEffect(() => {
@@ -517,59 +624,18 @@ function Coordinator() {
   };
 
   if (key === undefined) return null;
-  return (
-    <>
-      {key === null ? (
-        <Passcode
-          error={authError}
-          onKey={(k) => {
-            sessionStorage.setItem(STORE, k);
-            setKey(k);
-            setAuthError("");
-            goView("intake")();
-          }}
-        />
-      ) : (
-        <div className="wide flex flex-col gap-4">
-          <nav aria-label="Coordinator" className="flex flex-wrap gap-2">
-            {[
-              ["Intake", "/coordinator/?view=intake", view === "intake"],
-              ["Board", "/coordinator/?view=board", view === "board"],
-              ["Summary", "/coordinator/?view=summary", view === "summary"],
-              ["Uncovered", "/uncovered/", undefined],
-            ].map(([label, href, on]) => {
-              const Tag = on === undefined ? Link : "a"; // Uncovered is another page: keep the router link
-              return (
-                <Tag
-                  key={href as string}
-                  href={href as string}
-                  onClick={on === undefined ? undefined : goView((href as string).split("=")[1])}
-                  aria-current={on ? "page" : undefined}
-                  className={`flex min-h-11 items-center rounded-xl border px-4 ${on ? "border-primary bg-primary font-semibold text-on-primary" : "border-border-strong"}`}
-                >
-                  {label}
-                </Tag>
-              );
-            })}
-          </nav>
-          {view === "intake" ? (
-            <Intake
-              k={key}
-              onAuth={signOut}
-              onApproved={(n) => {
-                setToast(`Approved. ${n} request(s) are live.`);
-                goView("board")();
-              }}
-            />
-          ) : view === "summary" ? (
-            <Summary k={key} onAuth={signOut} />
-          ) : (
-            <Board />
-          )}
-        </div>
-      )}
-      <Toast message={toast} onDone={clearToast} />
-    </>
+  return key === null ? (
+    <Passcode
+      error={authError}
+      onKey={(k) => {
+        sessionStorage.setItem(STORE, k);
+        setKey(k);
+        setAuthError("");
+        goView("intake")();
+      }}
+    />
+  ) : (
+    <Authed k={key} view={view} onAuth={signOut} />
   );
 }
 
