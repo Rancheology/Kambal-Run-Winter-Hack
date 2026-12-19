@@ -14,8 +14,9 @@ import {
   getNeeds,
   getShelters,
   intake,
+  summary,
 } from "@/lib/api";
-import type { ClaimStatus, DraftNeed, Shelter } from "@/lib/api";
+import type { ClaimStatus, DraftNeed, Shelter, SummaryFacts } from "@/lib/api";
 import { usePoll } from "@/lib/poll";
 
 const STORE = "kr-coordinator-key";
@@ -389,9 +390,99 @@ function Board() {
   );
 }
 
+function Summary({ k, onAuth }: { k: string; onAuth: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [res, setRes] = useState<{ text: string; facts: SummaryFacts } | null>(
+    null,
+  );
+  const [done, setDone] = useState(0); // bumped when a write finishes, to move focus
+  const result = useRef<HTMLDivElement>(null);
+
+  // The button disables while writing, which drops focus; put it on the result.
+  useEffect(() => {
+    if (done) result.current?.focus();
+  }, [done]);
+
+  async function write() {
+    setBusy(true);
+    setError("");
+    try {
+      setRes(await summary(k));
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return onAuth();
+      setError("Couldn't write the summary. Try again.");
+    }
+    setBusy(false);
+    setDone((n) => n + 1);
+  }
+
+  const f = res?.facts;
+  const rows: [string, number][] = f
+    ? [
+        ["Shelters served", f.sheltersServed],
+        ...Object.entries(f.itemsDelivered).map(
+          ([label, n]): [string, number] => [`${label} delivered`, n],
+        ),
+        ["Requests fully covered", f.requestsCovered],
+        ["Claims that lapsed", f.claimsLapsed],
+        ["Requests missed", f.requestsMissed],
+      ]
+    : [];
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-[22px] font-semibold">Summary</h1>
+      <button className={primary} disabled={busy} onClick={write}>
+        Write tonight’s summary
+      </button>
+      <div role="status">
+        {busy && (
+          <span className="flex items-center gap-2 text-text-muted">
+            <span
+              aria-hidden="true"
+              className="size-5 animate-spin rounded-full border-2 border-border-strong border-t-primary"
+            />
+            Writing…
+          </span>
+        )}
+      </div>
+      <div
+        ref={result}
+        tabIndex={-1}
+        className="flex flex-col gap-4 outline-none"
+      >
+        <div role="alert" className="text-danger">
+          {error}
+        </div>
+        {res && (
+          <>
+            <p className="whitespace-pre-wrap">{res.text}</p>
+            <table className="w-full border-collapse text-left">
+              <caption className="pb-2 text-left text-sm text-text-muted">
+                The numbers behind tonight’s summary
+              </caption>
+              <tbody>
+                {rows.map(([label, n]) => (
+                  <tr key={label} className="border-t border-border">
+                    <th scope="row" className="py-2 pr-4 font-normal">
+                      {label}
+                    </th>
+                    <td className="py-2 tabular-nums">{n}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Coordinator() {
   const router = useRouter();
-  const view = useSearchParams().get("view") === "board" ? "board" : "intake";
+  const v = useSearchParams().get("view");
+  const view = v === "board" || v === "summary" ? v : "intake";
   const [key, setKey] = useState<string | null | undefined>(undefined); // undefined until mounted
   const [authError, setAuthError] = useState("");
   const [toast, setToast] = useState<string | null>(null);
@@ -424,10 +515,11 @@ function Coordinator() {
         />
       ) : (
         <div className="flex flex-col gap-4">
-          <nav aria-label="Coordinator" className="flex gap-2">
+          <nav aria-label="Coordinator" className="flex flex-wrap gap-2">
             {[
               ["Intake", "/coordinator/?view=intake", view === "intake"],
               ["Board", "/coordinator/?view=board", view === "board"],
+              ["Summary", "/coordinator/?view=summary", view === "summary"],
               ["Uncovered", "/uncovered/", false],
             ].map(([label, href, on]) => (
               <Link
@@ -449,6 +541,8 @@ function Coordinator() {
                 to("board");
               }}
             />
+          ) : view === "summary" ? (
+            <Summary k={key} onAuth={signOut} />
           ) : (
             <Board />
           )}

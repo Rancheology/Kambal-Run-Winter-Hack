@@ -103,5 +103,12 @@ export const delivered = (needId: string, claimId: string, volunteerId: string) 
   call<{ claim: Claim; need: Need }>("POST", `/needs/${needId}/claims/${claimId}/delivered`, { volunteerId });
 export const getClaims = (volunteerId: string) =>
   call<{ claim: Claim; need: Need }[]>("GET", `/claims?volunteer=${encodeURIComponent(volunteerId)}`);
-export const summary = (key: string, night: string) =>
-  call<{ text: string; facts: unknown }>("POST", "/summary", { night }, key);
+export type SummaryFacts = {
+  sheltersServed: number;
+  itemsDelivered: Record<string, number>;
+  requestsCovered: number;
+  claimsLapsed: number;
+  requestsMissed: number;
+};
+export const summary = (key: string, night?: string) =>
+  call<{ text: string; facts: SummaryFacts }>("POST", "/summary", { night }, key);
