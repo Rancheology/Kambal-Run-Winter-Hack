@@ -24,9 +24,11 @@ export default function DraftCard({ id, draft, onChange, manual }: Props) {
   return (
     <article className="card flex flex-col gap-3 p-4">
       {!manual && (
-      <p className="flex items-center gap-2 text-sm text-text-muted">
-        <Sparkles size={16} aria-hidden="true" />
-        AI read this
+      <p className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+        <span className="inline-flex items-center gap-1 rounded-full border border-border-strong px-2 py-0.5">
+          <Sparkles size={14} aria-hidden="true" />
+          Read by Amazon Nova
+        </span>
         <span className={`ml-auto inline-block h-3 w-3 rounded-full ${DOT[draft.confidence]}`} aria-hidden="true" />
         <span>{draft.confidence[0].toUpperCase() + draft.confidence.slice(1)} confidence</span>
       </p>

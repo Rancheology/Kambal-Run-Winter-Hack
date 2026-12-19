@@ -39,7 +39,7 @@ test.describe("V1 open needs", () => {
   test("card, stepper defaults, plus/minus, target sizes", async ({ page }) => {
     await mockApi(page, openMock());
     await join(page);
-    await expect(page.getByRole("heading", { name: /30 Blankets/ })).toContainText("कंबल");
+    await expect(page.getByRole("heading", { name: /Blankets/ })).toContainText("कंबल");
     await expect(page.getByText(/30 left/).first()).toBeVisible();
     await expect(page.getByText(/Shelter B \(simulated\)/)).toBeVisible();
     const claim = page.getByRole("button", { name: "Claim 10" });

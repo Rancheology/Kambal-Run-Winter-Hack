@@ -1,5 +1,7 @@
 "use client";
+import { PackageCheck } from "lucide-react";
 import CountdownChip from "@/components/CountdownChip";
+import EmptyState from "@/components/EmptyState";
 import { hindiFor } from "@/components/NeedCard";
 import { getUncovered } from "@/lib/api";
 import { usePoll } from "@/lib/poll";
@@ -12,11 +14,11 @@ export default function Uncovered() {
       {!data ? (
         <p role="status">{error ? "Couldn't load. Retrying…" : "Loading..."}</p>
       ) : data.length === 0 ? (
-        <p role="status" className="rounded-2xl border border-success p-4 font-semibold text-success">
-          Every shelter is covered for tonight.
-        </p>
+        <div role="status">
+          <EmptyState icon={PackageCheck} text="Every shelter is covered for tonight." actionLabel="See the board" actionHref="/tonight/" />
+        </div>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
         {data.map(({ shelter, needs }) => (
           <section key={shelter.shelterId} className="card p-4">
             <h2 className="text-lg font-semibold">{shelter.name}</h2>

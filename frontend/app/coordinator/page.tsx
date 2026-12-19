@@ -17,6 +17,7 @@ import {
   summary,
 } from "@/lib/api";
 import type { ClaimStatus, DraftNeed, Shelter, SummaryFacts } from "@/lib/api";
+import { plural } from "@/lib/format";
 import { usePoll } from "@/lib/poll";
 
 const STORE = "kr-coordinator-key";
@@ -218,8 +219,10 @@ function Intake({
   const hindi = draft?.language === "hindi" || /[\u0900-\u097F]/.test(text);
 
   return (
-    <div className="flex max-w-[720px] flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <h1 className="text-[28px] font-bold">Intake</h1>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      <div className="flex flex-col gap-4">
       <div className="card flex flex-col gap-4 p-4">
       <div className="flex flex-col gap-1">
         <label htmlFor="shelter" className="text-sm text-text-muted">
@@ -265,17 +268,34 @@ function Intake({
       </div>
       <div role="status" className="sr-only">
         {busy && !draft
-          ? "Reading…"
+          ? "Reading the message…"
           : draft && !draft.manual
             ? `Read ${draft.needs.length} request(s). Check them, then approve.`
             : ""}
+      </div>
+      {draft && !draft.manual && (
+        <section className="card p-4">
+          <p className="flex items-center gap-2 text-sm text-text-muted">
+            Original message
+            <span className="rounded-full border border-border-strong px-2 py-0.5">
+              {LANG[draft.language] ?? draft.language[0].toUpperCase() + draft.language.slice(1)}
+            </span>
+          </p>
+          <p
+            lang={draft.language === "hindi" || /[\u0900-\u097F]/.test(draft.sent) ? "hi" : undefined}
+            className="mt-1 whitespace-pre-wrap"
+          >
+            {draft.sent}
+          </p>
+        </section>
+      )}
       </div>
       <div
         ref={result}
         tabIndex={-1}
         className="flex flex-col gap-4 outline-none"
       >
-        <div role="alert" className="text-danger">
+        <div role="alert" className="text-danger empty:hidden">
           {error}
         </div>
         {busy && !draft && (
@@ -283,31 +303,13 @@ function Intake({
             {[0, 1].map((i) => (
               <div
                 key={i}
-                className="h-40 animate-pulse rounded-2xl bg-border"
+                className="h-40 animate-pulse rounded-2xl bg-border motion-reduce:animate-none"
               />
             ))}
           </div>
         )}
         {draft && (
           <>
-            {!draft.manual && (
-              <section className="card p-4">
-                <p className="text-sm text-text-muted">
-                  Original message ({LANG[draft.language] ?? draft.language})
-                </p>
-                <p
-                  lang={
-                    draft.language === "hindi" ||
-                    /[\u0900-\u097F]/.test(draft.sent)
-                      ? "hi"
-                      : undefined
-                  }
-                  className="mt-1 whitespace-pre-wrap"
-                >
-                  {draft.sent}
-                </p>
-              </section>
-            )}
             <QuestionPanel questions={draft.questions} />
             {draft.needs.map((n, i) => (
               <DraftCard
@@ -349,6 +351,7 @@ function Intake({
           </>
         )}
       </div>
+      </div>
     </div>
   );
 }
@@ -378,7 +381,7 @@ function Board() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-[28px] font-bold">Board</h1>
-      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
       {data.map((need) => {
         const claims = Object.values(need.claims).sort((a, b) =>
           b.claimedAt.localeCompare(a.claimedAt),
@@ -390,7 +393,7 @@ function Board() {
                 {claims.map((c) => (
                   <li key={c.claimId} className="flex justify-between gap-2">
                     <span>
-                      {c.volunteerName}, {c.qty}
+                      {c.volunteerName}, {plural(c.qty, need.itemLabel)}
                     </span>
                     <span className="text-text-muted">{STATUS[c.status]}</span>
                   </li>

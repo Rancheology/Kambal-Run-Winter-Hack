@@ -30,9 +30,12 @@ export default function NeedCard({ need, children }: { need: Need; children?: Re
         <Package size={20} className="mt-1 shrink-0 text-warning-text" aria-hidden="true" />
         <div>
           <h2 className="text-lg font-semibold">
-            {fmt(need.total)} {need.itemLabel}
+            {need.itemLabel}
             {hi && <span lang="hi"> ({hi})</span>}
           </h2>
+          <p className="tabular-nums text-2xl font-bold">
+            {fmt(need.remaining)} left of {fmt(need.total)}
+          </p>
           <p className="text-sm text-text-muted">
             {need.shelterName}, {need.shelterArea}
           </p>
