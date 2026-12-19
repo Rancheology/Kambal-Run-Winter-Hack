@@ -94,7 +94,7 @@ test.describe("V1 open needs", () => {
     ]);
     await expect(pa.locator("[aria-live]").filter({ hasText: "Thank you, Aman" }).first()).toBeVisible();
     await expect(pb.locator("[aria-live]").filter({ hasText: "Only 20 left now" }).first()).toBeVisible();
-    await expect(pb.getByText(/Thank you/)).toHaveCount(0);
+    await expect(pb.getByText(/Thank you, Bilal/)).toHaveCount(0); // the page sub-line also says "Thank you for helping"
     await a.close();
     await b.close();
   });
@@ -232,3 +232,14 @@ for (const scheme of ["light", "dark"] as const) {
     });
   });
 }
+
+test.describe("deadline clock time is IST whatever the browser zone", () => {
+  test.use({ timezoneId: "America/New_York" });
+  test("need card shows Deliver by in Asia/Kolkata", async ({ page }) => {
+    const deadline = new Date(Date.now() + 4 * 3600_000).toISOString();
+    await mockApi(page, { needs: [need({ deadline })] });
+    await join(page);
+    const ist = new Date(deadline).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+    await expect(page.getByText(`(Deliver by ${ist})`)).toBeVisible();
+  });
+});

@@ -155,7 +155,7 @@ const shelters3 = ["s1", "s2", "s3"].map((id, i) => ({
 const needs3 = () => [1, 2, 3].map((i) => volNeed({ needId: `n${i}`, shelterId: `s${i}`, shelterName: `Shelter ${i}` }));
 const rect = (p: Page, sel: string) => p.locator(sel).evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }));
 const NEEDCARD = ".card:has(button[aria-label^='Claim'])";
-const UNCCARD = ".card:has(h2)";
+const UNCCARD = ".card:has(h3)";
 
 test("9 desktop grid /v and /uncovered: side by side at 1440", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "1440 check");
@@ -169,8 +169,10 @@ test("9 desktop grid /v and /uncovered: side by side at 1440", async ({ page }, 
   await mockCoord(page, { uncovered: shelters3 });
   await page.goto("/uncovered/");
   await expect(page.getByRole("heading", { name: "Shelter s3" })).toBeVisible();
-  const u = await rect(page, UNCCARD);
-  expect(u.filter(([, y]) => y === u[0][1]).length, `/uncovered ${JSON.stringify(u)}`).toBeGreaterThanOrEqual(2);
+  // v3: urgent cards stack in a main column with the map/guide sidebar beside them
+  const [[cx]] = await rect(page, "article.card");
+  const [[ax]] = await rect(page, "aside");
+  expect(ax, "sidebar right of the cards").toBeGreaterThan(cx + 400);
 });
 
 test("9 mobile grid /v and /uncovered: one column at 360", async ({ page }, info) => {
