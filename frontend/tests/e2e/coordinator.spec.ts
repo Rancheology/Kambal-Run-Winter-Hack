@@ -57,7 +57,7 @@ test.describe("C1 intake", () => {
     await expect(page.locator(".animate-pulse").first()).toBeVisible();
 
     await expect(page.getByText("Read by Amazon Nova")).toHaveCount(2);
-    await expect(page.getByText("Hinglish")).toBeVisible();
+    await expect(page.getByText("Original Message (Hinglish)")).toBeVisible();
     await expect(page.getByText("Are the jackets for boys or girls?")).toBeVisible();
     await expect(page.getByLabel("Quantity").first()).toHaveValue("30");
     await expect(page.getByLabel("Quantity").nth(1)).toHaveValue("10");

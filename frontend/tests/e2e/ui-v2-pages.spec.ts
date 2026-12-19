@@ -34,6 +34,6 @@ test("intake shows the original message, language tag and Nova badge; skeletons 
   await expect(page.locator(".animate-pulse")).toHaveCount(2);
   await expect(page.getByRole("status").filter({ hasText: "Reading the message" })).toBeAttached();
   await expect(page.getByText("Read by Amazon Nova")).toHaveCount(2);
-  await expect(page.getByText("Hinglish", { exact: true })).toBeVisible();
-  await expect(page.locator("section", { hasText: "Original message" })).toContainText("30 kambal chahiye");
+  await expect(page.getByText("Original Message (Hinglish)")).toBeVisible();
+  await expect(page.getByLabel("Original Message (Hinglish)")).toHaveValue("30 kambal chahiye");
 });
