@@ -22,10 +22,10 @@ import { usePoll } from "@/lib/poll";
 const STORE = "kr-coordinator-key";
 const BAD_KEY = "That passcode didn't work.";
 const ctl =
-  "h-11 w-full rounded-lg border border-border-strong bg-surface px-3";
-const btn = "min-h-11 rounded-lg px-4 font-semibold disabled:opacity-50";
+  "h-11 w-full rounded-xl border border-border-strong bg-surface px-3";
+const btn = "min-h-11 rounded-xl px-4 font-semibold disabled:opacity-50";
 const primary = `${btn} bg-primary text-on-primary`;
-const secondary = `${btn} border border-border-strong bg-surface`;
+const secondary = `${btn} border border-border-strong`;
 
 type Draft = {
   draftId: string;
@@ -91,8 +91,10 @@ function Passcode({
     setBusy(false);
   }
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
-      <h1 className="text-[22px] font-semibold">Coordinator</h1>
+    <div className="wide">
+    <div className="flex max-w-[480px] flex-col gap-4">
+    <h1 className="text-[28px] font-bold">Coordinator</h1>
+    <form onSubmit={submit} className="card flex flex-col gap-3 p-4">
       <label htmlFor="passcode" className="text-sm text-text-muted">
         Coordinator passcode
       </label>
@@ -110,6 +112,8 @@ function Passcode({
         Continue
       </button>
     </form>
+    </div>
+    </div>
   );
 }
 
@@ -214,8 +218,9 @@ function Intake({
   const hindi = draft?.language === "hindi" || /[\u0900-\u097F]/.test(text);
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-[22px] font-semibold">Intake</h1>
+    <div className="flex max-w-[720px] flex-col gap-4">
+      <h1 className="text-[28px] font-bold">Intake</h1>
+      <div className="card flex flex-col gap-4 p-4">
       <div className="flex flex-col gap-1">
         <label htmlFor="shelter" className="text-sm text-text-muted">
           Shelter
@@ -241,7 +246,7 @@ function Intake({
           id="msg"
           rows={5}
           maxLength={2000}
-          className="w-full rounded-lg border border-border-strong bg-surface p-3"
+          className="w-full rounded-xl border border-border-strong bg-surface p-3"
           value={text}
           lang={hindi ? "hi" : undefined}
           onChange={(e) => setText(e.target.value)}
@@ -257,6 +262,7 @@ function Intake({
       >
         {busy && !draft ? "Reading..." : "Read request"}
       </button>
+      </div>
       <div role="status" className="sr-only">
         {busy && !draft
           ? "Reading…"
@@ -277,7 +283,7 @@ function Intake({
             {[0, 1].map((i) => (
               <div
                 key={i}
-                className="h-40 animate-pulse rounded-xl bg-border"
+                className="h-40 animate-pulse rounded-2xl bg-border"
               />
             ))}
           </div>
@@ -285,7 +291,7 @@ function Intake({
         {draft && (
           <>
             {!draft.manual && (
-              <section className="rounded-xl border border-border bg-surface p-4">
+              <section className="card p-4">
                 <p className="text-sm text-text-muted">
                   Original message ({LANG[draft.language] ?? draft.language})
                 </p>
@@ -371,7 +377,8 @@ function Board() {
     );
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-[22px] font-semibold">Board</h1>
+      <h1 className="text-[28px] font-bold">Board</h1>
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
       {data.map((need) => {
         const claims = Object.values(need.claims).sort((a, b) =>
           b.claimedAt.localeCompare(a.claimedAt),
@@ -393,6 +400,7 @@ function Board() {
           </NeedCard>
         );
       })}
+      </div>
     </div>
   );
 }
@@ -437,9 +445,9 @@ function Summary({ k, onAuth }: { k: string; onAuth: () => void }) {
       ]
     : [];
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-[22px] font-semibold">Summary</h1>
-      <button className={primary} disabled={busy} onClick={write}>
+    <div className="flex max-w-[720px] flex-col gap-4">
+      <h1 className="text-[28px] font-bold">Summary</h1>
+      <button className={`${primary} self-start`} disabled={busy} onClick={write}>
         Write tonight’s summary
       </button>
       <div role="status">
@@ -462,7 +470,7 @@ function Summary({ k, onAuth }: { k: string; onAuth: () => void }) {
           {error}
         </div>
         {res && (
-          <>
+          <div className="card flex flex-col gap-4 p-4">
             <p className="whitespace-pre-wrap">{res.text}</p>
             <table className="w-full border-collapse text-left">
               <caption className="pb-2 text-left text-sm text-text-muted">
@@ -474,12 +482,12 @@ function Summary({ k, onAuth }: { k: string; onAuth: () => void }) {
                     <th scope="row" className="py-2 pr-4 font-normal">
                       {label}
                     </th>
-                    <td className="py-2 tabular-nums">{n}</td>
+                    <td className="py-2 tabular-nums">{n.toLocaleString("en-IN")}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </>
+          </div>
         )}
       </div>
     </div>
@@ -519,7 +527,7 @@ function Coordinator() {
           }}
         />
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="wide flex flex-col gap-4">
           <nav aria-label="Coordinator" className="flex flex-wrap gap-2">
             {[
               ["Intake", "/coordinator/?view=intake", view === "intake"],
@@ -534,7 +542,7 @@ function Coordinator() {
                   href={href as string}
                   onClick={on === undefined ? undefined : goView((href as string).split("=")[1])}
                   aria-current={on ? "page" : undefined}
-                  className={`flex min-h-11 items-center rounded-lg border px-4 ${on ? "border-primary bg-primary font-semibold text-on-primary" : "border-border-strong bg-surface"}`}
+                  className={`flex min-h-11 items-center rounded-xl border px-4 ${on ? "border-primary bg-primary font-semibold text-on-primary" : "border-border-strong"}`}
                 >
                   {label}
                 </Tag>
