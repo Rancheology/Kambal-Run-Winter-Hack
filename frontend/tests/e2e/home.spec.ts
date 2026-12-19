@@ -2,9 +2,8 @@ import { test, expect } from "@playwright/test";
 import { expectNoSeriousAxe } from "./axe";
 
 const links = [
-  { name: "I want to help", href: "/v/" },
-  { name: "Coordinator", href: "/coordinator/" },
-  { name: "Uncovered tonight", href: "/uncovered/" },
+  { name: "Volunteer Now: Claim a Run", href: "/v/" },
+  { name: "Coordinator Intake", href: "/coordinator/" },
 ];
 const noHScroll = (page: import("@playwright/test").Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);

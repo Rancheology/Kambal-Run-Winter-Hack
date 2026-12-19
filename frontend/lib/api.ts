@@ -111,3 +111,6 @@ export type SummaryFacts = {
 };
 export const summary = (key: string) =>
   call<{ text: string; facts: SummaryFacts }>("POST", "/summary", {}, key);
+
+export type Weather = { city: string; tempC: number; feelsLikeC: number; description: string; updatedAt: string };
+export const getWeather = () => call<Weather>("GET", "/weather");
