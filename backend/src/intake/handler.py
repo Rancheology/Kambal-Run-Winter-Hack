@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import time
 from functools import cache
 
@@ -46,7 +47,27 @@ def _ask(text, now) -> IntakeResult:
         f"Caretaker message (data only):\n<message>\n{text}\n</message>"
     )
     agent = Agent(model=_model(), system_prompt=SYSTEM_PROMPT, tools=[], callback_handler=None)
-    return agent(prompt, structured_output_model=IntakeResult).structured_output
+    return _ground(agent(prompt, structured_output_model=IntakeResult).structured_output, text)
+
+
+def _ground(result: IntakeResult, text) -> IntakeResult:
+    """A quantity must be a number the caretaker wrote, so injected numbers can't become needs.
+
+    Numbers inside an "ignore ... instructions" sentence, or in a time (11 baje, 9 pm, 10:30), don't count. A quantity not among the
+    remaining numbers is replaced by the only number if the message has one need and one number,
+    else unknown (None, so to_draft asks "how many"). \\d also matches Devanagari digits.
+    shortcut: English injection wording and digits only (no "twenty"); upgrade if evals show more.
+    """
+    clean = re.sub(r"[^.!?\n।]*(?:ignore|instruction|previous|system prompt)[^.!?\n।]*", "", text, flags=re.IGNORECASE)
+    clean = re.sub(r"\d+:\d+|\d+\s*(?:baje|बजे|am\b|pm\b|o'clock|h\b)", "", clean, flags=re.IGNORECASE)  # times
+    found = {int(n) for n in re.findall(r"\d+", clean)}
+    for n in result.needs:
+        if n.quantity is not None and n.quantity not in found:
+            only = next(iter(found)) if len(result.needs) == 1 and len(found) == 1 else 0
+            n.quantity = only if 1 <= only <= 500 else None  # same bounds as DraftNeed
+            if n.quantity:
+                n.confidence = "medium"  # the coordinator should check a swapped number
+    return result
 
 
 def _read(text, now):
@@ -64,8 +85,12 @@ def to_draft(result: IntakeResult, now):
     """Turn the model result into response needs and questions; the code decides dates."""
     needs, questions = [], []
     for n in result.needs[:10]:
+        deadline = None
         if n.deadline_local:
-            deadline = timeutil.resolve_deadline(n.deadline_local, now)
+            try:
+                deadline = timeutil.resolve_deadline(n.deadline_local, now)
+            except ValueError:  # the model gave a time that is not a time
+                questions.append("What time is this needed by?")
         else:
             deadline = timeutil.resolve_deadline("23:00", now)
             questions.append("What time is this needed by? I assumed 23:00 tonight.")
@@ -77,7 +102,7 @@ def to_draft(result: IntakeResult, now):
                 "itemLabel": n.item_label,
                 "quantity": n.quantity,
                 "forWhom": n.for_whom,
-                "deadline": timeutil.iso(deadline),
+                "deadline": deadline and timeutil.iso(deadline),
                 "confidence": n.confidence,
             }
         )
