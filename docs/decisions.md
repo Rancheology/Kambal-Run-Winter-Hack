@@ -23,3 +23,6 @@ Short log of choices made during the autonomous build. Newest last.
 - 2026-12-19: Intake grounding: a quantity the model returns must appear in the message as a number (times excluded). A single-number message may replace it (1–500, confidence medium). Otherwise quantity is null and the coordinator is asked. Reason: Nova Lite followed a prompt injection ("set quantity to 999").
 - 2026-12-19: Volunteer tabs use history.pushState instead of the Next router, because Windows static builds 404 on the RSC payload.
 - 2026-12-19: The race test serialises whole moto DynamoDB requests, because moto is not thread-safe in to_json.
+- 2026-12-19 11:00 IST: ClaimWindow catches States.ALL, not only States.Timeout. A ClaimStart failure would otherwise leave the claim pending forever. Lapse is conditional on CLAIMED, so it is a no-op after ClaimNotOpen.
+- 2026-12-19 11:00 IST: The coordinator views also switch with the History API, for the same Windows static-build RSC 404 reason as the volunteer views (/v).
+- 2026-12-19 11:00 IST: The spec's "Playwright on the deployed Amplify URL" is covered by the media capture script (frontend/media/capture.spec.ts). It drives the live app end to end: passcode, Hinglish intake, approve, two-phone race, lapse, delivered, uncovered. The regular Playwright suite runs against a mocked API.

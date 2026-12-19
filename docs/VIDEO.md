@@ -1,13 +1,13 @@
 # Video plan (under 3:00)
 
-Raw clips are in `docs/media/`. Shelters are shown as "(simulated)". Replace `<APP_URL>` with your Amplify URL.
+Raw clips are in `docs/media/` (see "Raw clips and capture" at the end). Shelters are shown as "(simulated)". App URL: https://main.d1cdsx4i5fok61.amplifyapp.com. API URL: https://kbywwelx66.execute-api.ap-southeast-2.amazonaws.com.
 
 ## Before each take
 
-1. Set `AWS_REGION` and `KR_ALERT_EMAIL`, then reset the data:
+1. From the repo root, reset the data:
 
    ```bash
-   backend/.venv/Scripts/python scripts/reset.py
+   AWS_REGION=ap-southeast-2 KR_ALERT_EMAIL="$(cat .secrets/alert-email.txt)" backend/.venv/Scripts/python scripts/reset.py
    ```
 
    This re-seeds the four shelters. Shelter A is left empty for the live intake.
@@ -21,7 +21,7 @@ Raw clips are in `docs/media/`. Shelters are shown as "(simulated)". Replace `<A
 | --- | --- | --- |
 | 0:00-0:15 | Hinglish message typed into the intake box | "At 9 PM a shelter caretaker in Delhi sends this. 30 blankets and 10 children's jackets by 11." |
 | 0:15-0:40 | Read request; draft cards; you fix one field; Approve | "An agent on Amazon Bedrock reads Hindi and Hinglish. It only drafts. Nothing goes live until the coordinator approves." |
-| 0:40-1:10 | Two phones side by side: both claim; one wins, one sees "Only 20 left now" | "Volunteers take part of a request. Two people tap at once, and DynamoDB lets exactly one have it." |
+| 0:40-1:10 | Two phones side by side: both claim; one wins, one sees "Only 10 left now" | "Volunteers take part of a request. Two people tap at once, and DynamoDB lets exactly one have it." |
 | 1:10-1:35 | A claim's timer runs out; it reopens; the email arrives | "If nobody shows up, Step Functions puts the blankets back on the board and tells the coordinator." |
 | 1:35-1:50 | Volunteer taps Delivered; progress bar turns green | "When they deliver, it counts once." |
 | 1:50-2:10 | Uncovered tonight screen | "The coordinator sees which shelters are still short and how long they have." |
@@ -34,41 +34,50 @@ The race numbers in the last rows must match your deployed `race.py` output. Che
 
 ### 0:00-0:40 Intake and approve
 
-- URL: `<APP_URL>/coordinator/?view=intake`. Enter the passcode, then Continue.
+- URL: `https://main.d1cdsx4i5fok61.amplifyapp.com/coordinator/?view=intake`. Enter the passcode, then Continue.
 - Seed state: just reset. Shelter A has no needs.
 - Pick "Shelter A (simulated)".
 - Paste exactly: `30 kambal aur 10 bachon ke jacket chahiye, 11 baje tak`
 - Click Read request. Draft cards appear. Change one field, for example the quantity. Click Approve. The page jumps to the board.
+- Result: Shelter A has a 30-blanket need and a 10-jacket need, nothing claimed.
 
 ### 0:40-1:10 Two-phone claim race
 
-- Open `<APP_URL>/v/?view=needs` in two windows at 390 px. Join as "Aman" in one and "Fatima" in the other.
-- Pick the Shelter A blankets (30 left). Set the first window's stepper to 10 and the second's to 30. Tap Claim in both at the same moment.
-- If the 10 lands first, the second window shows "Only 20 left now" with the stepper reset. If the 30 lands first, the first window loses instead. Retake (reset first) until you get the shot you want.
+- Seed state: the 30-blanket need from the intake shot, nothing claimed yet.
+- Open `https://main.d1cdsx4i5fok61.amplifyapp.com/v/?view=needs` in two windows at 390 px (device mode).
+- In each window, join with a different name: "Aman" in one, "Fatima" in the other.
+- In each window, pick the Shelter A Blankets need (30 left) and set the Blankets stepper to 20.
+- Tap Claim in both windows at the same moment.
+- Expected: one window shows the thank-you. The other shows "Only 10 left now" with the stepper reset.
+- If the timing misses, reset and retake until you get the shot you want.
 - Tip: record each window separately and cut them together if the timing is hard.
 
 ### 1:10-1:35 Lapse and reopen
 
-- In a volunteer window, claim a small quantity on a need and do not tap Delivered.
-- Demo mode window is 120 seconds. Wait. Show the coordinator board at `<APP_URL>/coordinator/?view=board` while it counts down.
+- Seed state: a fresh reset, with the 30-blanket need unclaimed.
+- In a volunteer window (`https://main.d1cdsx4i5fok61.amplifyapp.com/v/?view=needs`), claim 5 on a need and do not tap Delivered.
+- Demo mode window is 120 seconds. Wait 2 minutes. Show the coordinator board at `https://main.d1cdsx4i5fok61.amplifyapp.com/coordinator/?view=board` while it counts down.
 - The claim turns "Lapsed" and the quantity returns to the need. Cut to the inbox for the "Kambal Run: claim lapsed" email.
 - Trim the 120 seconds of waiting when you edit.
 
 ### 1:35-1:50 Delivered
 
-- In a volunteer window, claim a quantity, open `<APP_URL>/v/?view=mine`, tap Delivered before 120 s. Show the green check, then the coordinator board's progress bar.
+- Seed state: nothing claimed on the need, or a fresh reset.
+- In a volunteer window, claim a quantity, open `https://main.d1cdsx4i5fok61.amplifyapp.com/v/?view=mine`, tap Delivered before 120 s. Show the green check, then the coordinator board's progress bar.
 
 ### 1:50-2:10 Uncovered tonight
 
-- URL: `<APP_URL>/uncovered/`. Take it after the claims above so some needs are partly covered.
+- Seed state: after the claims above, so some needs are partly covered.
+- URL: `https://main.d1cdsx4i5fok61.amplifyapp.com/uncovered/`.
 
 ### 2:10-2:35 Architecture and race proof
 
+- Seed state: a fresh reset, so the race starts from 30 left.
 - Show `docs/architecture.png`.
-- Run in a terminal (set `KR_API_URL` to the API URL):
+- Run in a terminal (`AWS_REGION` must be set):
 
   ```bash
-  backend/.venv/Scripts/python scripts/race.py --api <API_URL>
+  backend/.venv/Scripts/python scripts/race.py --api https://kbywwelx66.execute-api.ap-southeast-2.amazonaws.com
   ```
 
   Expect: won 6, refused 14, invariant held: yes. This needs `AWS_REGION` set.
@@ -76,6 +85,19 @@ The race numbers in the last rows must match your deployed `race.py` output. Che
 ### 2:35-2:55 Summary and honest line
 
 - Show the night summary only if it was built. Then say the shelters are simulated.
+
+## Raw clips and capture
+
+`docs/media/` holds the raw screenshots and clips:
+
+- Screenshots: `home.png`, `v-join.png`, `v-needs.png`, `v-mine.png`, `c-passcode.png`, `c-intake-drafts.png`, `c-board.png`, `c-summary.png`, `uncovered.png`.
+- Clips: `01-intake-approve.webm`, `02a-phone-a.webm`, `02b-phone-b.webm`, `03-lapse-reopen.webm`, `04-delivered.webm`, `05-uncovered.webm`.
+
+To capture them again, reset the data first, then run from `frontend/`:
+
+```bash
+BASE_URL=https://main.d1cdsx4i5fok61.amplifyapp.com KR_KEY="$(cat ../.secrets/coordinator-passcode.txt)" OUT=../docs/media npx playwright test -c media/playwright.config.ts
+```
 
 ## Recording tips
 

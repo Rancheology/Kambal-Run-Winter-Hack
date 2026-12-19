@@ -391,7 +391,7 @@ The code computes the facts (shelters served, items delivered by type, requests 
       },
       "TimeoutSecondsPath": "$.timeoutSeconds",
       "Catch": [
-        { "ErrorEquals": ["States.Timeout"], "ResultPath": "$.timeout", "Next": "Lapse" }
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.timeout", "Next": "Lapse" }
       ],
       "Next": "Delivered"
     },
