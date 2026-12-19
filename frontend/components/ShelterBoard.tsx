@@ -4,13 +4,12 @@ import Link from "next/link";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import type { Need } from "@/lib/api";
 import { plural } from "@/lib/format";
-import { firstName, fmt, shelterRows, shelterTitle, statusText, type ShelterRow } from "@/lib/tonight";
+import { firstName, fmt, isUrgent, shelterRows, shelterTitle, statusText, type ShelterRow } from "@/lib/tonight";
 import CountdownChip from "./CountdownChip";
 import SegmentedBar from "./SegmentedBar";
 
 const dot = { CLAIMED: "bg-seg-way", DELIVERED: "bg-seg-delivered", LAPSED: "bg-text-muted" };
-const minsLeft = (r: ShelterRow) => (r.deadline ? Date.parse(r.deadline) - Date.now() : NaN);
-const urgent = (r: ShelterRow) => r.remaining > 0 && minsLeft(r) >= 0 && minsLeft(r) < 3600_000; // past-deadline shelters are not "urgent"
+const urgent = (r: ShelterRow) => isUrgent(r.deadline, r.remaining);
 const filters = {
   all: { label: "All Shelters", test: () => true },
   urgent: { label: "Urgent Needs", test: urgent },

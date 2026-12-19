@@ -1,7 +1,7 @@
 import { AlertTriangle, Shirt, Users } from "lucide-react";
 import type { Need } from "@/lib/api";
 import { plural } from "@/lib/format";
-import { ago, firstName, latestClaims, onTimePct, recentNeeds, shelterShort, volunteersTonight } from "@/lib/tonight";
+import { ago, firstName, isUrgent, latestClaims, onTimePct, recentNeeds, shelterShort, volunteersTonight } from "@/lib/tonight";
 import { hindiFor } from "./NeedCard";
 import Avatar from "./Avatar";
 
@@ -15,8 +15,6 @@ const tones = {
 function Pill({ tone, children }: { tone: keyof typeof tones; children: React.ReactNode }) {
   return <span className={`shrink-0 self-start rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tones[tone]}`}>{children}</span>;
 }
-
-const urgent = (n: Need) => n.remaining > 0 && Date.parse(n.deadline) - Date.now() < 3600_000;
 
 export default function ActivityFeed({ needs }: { needs: Need[] }) {
   const claims = latestClaims(needs);
@@ -64,7 +62,7 @@ export default function ActivityFeed({ needs }: { needs: Need[] }) {
                     </p>
                     <p className="text-xs text-text-muted">{ago(n.createdAt)}</p>
                   </div>
-                  {urgent(n) ? <Pill tone="red"><AlertTriangle size={11} aria-hidden="true" className="mr-1 inline" />Urgent</Pill> : <Pill tone="blue">New</Pill>}
+                  {isUrgent(n.deadline, n.remaining) ? <Pill tone="red"><AlertTriangle size={11} aria-hidden="true" className="mr-1 inline" />Urgent</Pill> : <Pill tone="blue">New</Pill>}
                 </li>
               ) : null,
             )}

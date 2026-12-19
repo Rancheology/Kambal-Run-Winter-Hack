@@ -48,6 +48,11 @@ export function latestClaims(needs: Need[]) {
 
 const HOUR = 3600_000;
 const age = (iso: string) => Date.now() - Date.parse(iso);
+// Urgent: something still needed and the deadline is ahead but under an hour away (past deadlines are not urgent).
+export function isUrgent(deadline: string | null, remaining: number) {
+  const d = deadline ? Date.parse(deadline) - Date.now() : NaN;
+  return remaining > 0 && d >= 0 && d < HOUR;
+}
 export const recentNeeds = (needs: Need[]) =>
   needs.filter((n) => age(n.createdAt) < HOUR).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 

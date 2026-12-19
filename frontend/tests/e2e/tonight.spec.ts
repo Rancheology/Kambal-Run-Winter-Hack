@@ -42,6 +42,7 @@ test("feed: first names only, newest first, at most 6", async ({ page }) => {
 
 test("no horizontal scroll at 360px", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile-360", "360px check");
+  expect(await page.evaluate(() => { const n = document.querySelector("nav[aria-label=Main]")!; return n.scrollWidth <= n.clientWidth; }), "four nav pills fit").toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 
