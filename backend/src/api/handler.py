@@ -47,7 +47,7 @@ def get_shelters(event, now):
 
 
 def post_needs(event, now):
-    if not auth.is_coordinator(event["headers"]):
+    if not auth.is_coordinator(event.get("headers") or {}):
         return error(401, "UNAUTHORIZED", "Unauthorized")
     req = _body(event, ApproveRequest)
     draft = table().get_item(Key={"pk": f"DRAFT#{req.draftId}", "sk": "META"}).get("Item")
