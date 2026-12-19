@@ -1,31 +1,52 @@
 # Status
 
-Updated: 2026-12-19 05:25 IST
+Updated: 2026-12-19 09:45 IST
 
 ## Milestone
-M1 to M4 code built locally and tested with moto and mocked-API Playwright; waiting on AWS credentials to deploy (M2 gate, M3 eval, M5).
-
-## Done (committed on main)
-- M0: repo, .gitignore, API contract (docs/API.md), decisions log.
-- M1: shared modules and Api Lambda (all routes), the spec's three conditional updates, 78 backend tests incl. a deterministic 20-thread local race (6 won, 14 refused, invariant).
-- M2: ClaimStart and Lapse Lambdas; SAM template (table, GSI, HttpApi, STANDARD ClaimWindow, SNS alerts, 7-day logs, least-privilege IAM); state machine ASL; agent layer locked for Linux (uv, PIP_NO_DEPS=1).
-- M3: Intake Lambda (Strands 1.70 on Bedrock Nova Lite, structured output, retry, 422 manual fallback), 8-case eval runner (tests/eval/run_eval.py, needs AWS).
-- Frontend scaffold: Next.js 16 static export, tokens (contrast-checked; added --border-strong), components, libs, Playwright + axe harness.
-- Scripts: seed, reset (kambal-run only), race.py (deployed proof), smoke.sh, deploy_frontend.sh.
-
-## In progress
-- Full `sam build` integration (locked src requirements, Lapse GetItem).
-- Volunteer page /v (built, reviewed, fix applied; tests running).
-- Coordinator /coordinator and /uncovered pages (built; tests running).
-
-## Next
-- As soon as `aws login` works: AWS operator records account, starting cost, creates the kambal-run budget (100 USD, alerts 50/80/100%), Bedrock converse check, generates the coordinator passcode into .secrets/, sam deploy, seed, smoke, deployed race, 60 s lapse check, intake eval, Amplify deploy.
+M5 is live on Amplify. M3 intake fixes and the M6 summary screen are in review. M7 is next.
 
 ## AWS
-- Account: pending (credentials expired)
-- Region: ap-southeast-2
-- Starting month-to-date cost: pending
-- Cost since start: 0.00 USD (0 INR); nothing deployed
+- Account: 828017661442 (personal). The first account, 372200442227, was blocked by an Organization SCP and unactivated services. A `kambal-run` budget was created there; the user should delete it.
+- Region: ap-southeast-2.
+- Starting month-to-date cost: 0.00 USD (Cost Explorer, 06:00 IST). Now still about 0.00 USD (0 INR at 92.7 INR/USD).
+- Budget `kambal-run`: 100 USD monthly, excluding credits. Alerts at 50, 80 and 100 percent go to the alert email, which is stored only in `.secrets/`.
+
+## Live
+- App: https://main.d1cdsx4i5fok61.amplifyapp.com (Amplify app d1cdsx4i5fok61).
+- API: https://kbywwelx66.execute-api.ap-southeast-2.amazonaws.com (stack `kambal-run`). CORS is locked to the Amplify origin and localhost:3000.
+- Coordinator passcode: `.secrets/coordinator-passcode.txt`.
+
+Verified live:
+- Smoke test 10/10 PASS, including the CORS preflight.
+- Race: 20 claims of 5 on 30. Won 6, refused 14, invariant held.
+- Lapse: reopened after 120 s and published to the alerts topic.
+- Delivered: 200.
+- Bedrock Nova Lite works in-Region.
+- Intake eval round 1: 8/8, run twice. Round 2 eval is pending.
+
+## Done on main
+- M0 to M2 backend.
+- M3 volunteer and coordinator screens.
+- M4 uncovered.
+- M6 night summary backend and the on-the-way email.
+- CORS fix and race test thread fix.
+- 144 backend tests. Playwright and axe suites are green on the mocked API.
+
+## In progress
+- Intake round 2: review and real eval (worktree agent-a5dffae59c83e0f22).
+- C4 summary screen tests (worktree agent-ab0344a366dfb62fd).
+
+## Next
+1. Merge the two worktree branches above.
+2. Fix `scripts/deploy_frontend.sh` for Windows, then redeploy.
+3. Run Playwright on the live URL.
+4. Capture media: screenshots at 390 px and webm clips.
+5. Fill the README, WRITEUP and VIDEO placeholders.
+6. Run `/ponytail-review` per milestone.
+7. Write HANDOFF.md.
 
 ## Problems
-- AWS credentials expired since 04:57 IST: the user must run `aws login` in a terminal. Until then nothing is deployed. Retried at 05:06, 05:11, 05:18.
+- `scripts/deploy_frontend.sh` fails on Windows. CR characters in the aws output break the upload URL, and the temp path does not match. The frontend was deployed by hand.
+- An old-address SNS subscription is still pending on the alerts topic. It receives nothing and expires after 3 days.
+- The GitHub repo is not created because `gh` is not installed.
+- Windows static builds put the RSC payload where the client returns 404, so soft navigations fall back to full loads. The volunteer page uses the History API to avoid this.

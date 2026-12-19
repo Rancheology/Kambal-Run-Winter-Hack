@@ -17,3 +17,9 @@ Short log of choices made during the autonomous build. Newest last.
 - 2026-12-19 05:16 IST: moto does not serialise conditional UpdateItem across threads; the local race test wraps moto's update_item in a lock to emulate DynamoDB's per-item atomicity. The deployed race.py is the real proof.
 - 2026-12-19 05:20 IST: The coordinator passcode screen verifies the key by POSTing /needs with an empty body (401 wrong key, 400 right key), so no extra auth endpoint is needed.
 - 2026-12-19 05:20 IST: The coordinator board stays one column (the layout's 720 px column); the spec's two-column board from 1024 px is optional and skipped.
+- 2026-12-19: Switched AWS accounts. The first account could not run Lambda or Amplify (Organization SCP deny), and CloudFormation, S3, DynamoDB, SNS and Bedrock needed subscription. The user switched to a personal account and the deploy went there.
+- 2026-12-19: The user changed the alert email mid-run. The new address is used for the stack AlertEmail, the shelters subscription, the seed caretaker email and the budget alerts. It is stored only in `.secrets/`.
+- 2026-12-19: CORS: SAM mistranslated an !If around AllowOrigins and dropped the whole CORS block. AllowOrigins is now a plain list [AllowedOrigin, localhost:3000]. AllowedOrigin is set to the Amplify URL on deploy.
+- 2026-12-19: Intake grounding: a quantity the model returns must appear in the message as a number (times excluded). A single-number message may replace it (1–500, confidence medium). Otherwise quantity is null and the coordinator is asked. Reason: Nova Lite followed a prompt injection ("set quantity to 999").
+- 2026-12-19: Volunteer tabs use history.pushState instead of the Next router, because Windows static builds 404 on the RSC payload.
+- 2026-12-19: The race test serialises whole moto DynamoDB requests, because moto is not thread-safe in to_json.
