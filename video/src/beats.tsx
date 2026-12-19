@@ -110,7 +110,7 @@ const DesktopClip: React.FC<{name: string; m?: ClipMeta; frames: number; caption
 type Part = {name: string; frames: number; caption: string; caption2?: string; from?: number}; // from: clip second to start at
 
 /** Desktop clips in sequence (cross-faded), then an optional 8 s console slot. */
-export const ClipBeat: React.FC<{meta: Meta; label: string; parts: Part[]; slot?: {n: 1 | 2; what: string}}> = ({meta, label, parts, slot}) => {
+export const ClipBeat: React.FC<{meta: Meta; label: string; parts: Part[]; slot?: {n: 1 | 2}}> = ({meta, label, parts, slot}) => {
   let at = 0;
   return (
     <AbsoluteFill>

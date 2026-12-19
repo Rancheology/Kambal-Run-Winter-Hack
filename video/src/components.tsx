@@ -1,5 +1,5 @@
 import React from "react";
-import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from "remotion";
+import {AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from "remotion";
 import {loadFont} from "@remotion/google-fonts/Inter";
 
 export const {fontFamily} = loadFont("normal", {weights: ["400", "600", "700"], subsets: ["latin"]});
@@ -91,13 +91,38 @@ export const ClickRing: React.FC<{x: number; y: number; at: number}> = ({x, y, a
   return <div style={{position: "absolute", left: x - 36, top: y - 36, width: 72, height: 72, borderRadius: 36, border: `4px solid ${C.amber}`, opacity: interpolate(t, [0, 24], [0.9, 0]), transform: `scale(${interpolate(t, [0, 24], [0.4, 1.7])})`}} />;
 };
 
-/** 8 s placeholder for the user's own console recording. */
-export const ConsoleSlot: React.FC<{n: 1 | 2; what: string}> = ({n, what}) => (
-  <AbsoluteFill style={{alignItems: "center", justifyContent: "center", fontFamily}}>
-    <div style={{width: 1280, height: 720, boxSizing: "border-box", border: `3px dashed ${C.amber}`, borderRadius: 24, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20, textAlign: "center"}}>
-      <div style={{fontSize: 80, fontWeight: 700, color: C.amber}}>CONSOLE SHOT {n}</div>
-      <div style={{fontSize: 34, color: C.text}}>{what}</div>
-      <div style={{fontSize: 26, color: C.muted}}>8 s. Drop your recording here.</div>
-    </div>
-  </AbsoluteFill>
-);
+const SHOT = {x: 210, y: 110, w: 1500, h: 717}; // console screenshot window, stage px (image is 1903 x 911)
+const sx = (ix: number) => SHOT.x + (ix * SHOT.w) / 1903;
+const sy = (iy: number) => SHOT.y + 40 + (iy * SHOT.w) / 1903;
+// per shot: file, fade window (frames in the 240 f slot), caption, zoom target in image px
+const SHOTS = {
+  1: [
+    {file: "sfn-1.png", from: 0, to: 140, zoom: {at: 20, x: 400, y: 530, w: 1400, h: 165}},
+    {file: "sfn-2.png", from: 120, to: 240, zoom: {at: 140, x: 1108, y: 530, w: 695, h: 260}},
+  ],
+  2: [{file: "ddb.png", from: 0, to: 240, zoom: {at: 30, x: 625, y: 595, w: 1255, h: 265}}],
+} as const;
+const CAPTION = {1: "Every claim runs its own Step Functions workflow.", 2: "Needs, shelters and claims in one DynamoDB table."};
+
+/** 8 s slot showing the user's AWS console screenshots, one eased zoom per image. */
+export const ConsoleSlot: React.FC<{n: 1 | 2}> = ({n}) => {
+  const f = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{fontFamily}}>
+      {SHOTS[n].map((s) => {
+        const {at, x, y, w, h} = s.zoom;
+        const o = interpolate(f, [s.from, s.from + 20, s.to - 20, s.to], [s.from ? 0 : 1, 1, 1, s.to === 240 ? 1 : 0], clamp);
+        return (
+          <AbsoluteFill key={s.file} style={{opacity: o}}>
+            <ZoomTo maxZoom={1.4} zooms={[{at, rect: {x: sx(x), y: sy(y), w: (w * SHOT.w) / 1903, h: (h * SHOT.w) / 1903}}]}>
+              <Window x={SHOT.x} y={SHOT.y} width={SHOT.w} height={SHOT.h}>
+                <Img src={staticFile(`console/${s.file}`)} style={{width: "100%", height: "100%"}} />
+              </Window>
+            </ZoomTo>
+          </AbsoluteFill>
+        );
+      })}
+      <Caption dur={240}>{CAPTION[n]}</Caption>
+    </AbsoluteFill>
+  );
+};
