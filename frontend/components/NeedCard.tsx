@@ -4,11 +4,13 @@ import type { Need } from "@/lib/api";
 import CountdownChip from "./CountdownChip";
 import ProgressBar from "./ProgressBar";
 
-export const HINDI: Record<string, string> = {
+const HINDI: Record<string, string> = {
   blanket: "कंबल",
   quilt: "रजाई",
   sweater: "स्वेटर",
   jacket: "जैकेट",
+  jacket_child: "जैकेट",
+  jacket_adult: "जैकेट",
   socks: "मोज़े",
   cap: "टोपी",
   mattress: "गद्दा",
@@ -16,7 +18,7 @@ export const HINDI: Record<string, string> = {
 
 export function hindiFor(item: string): string | undefined {
   const k = item.toLowerCase().trim();
-  return HINDI[k] ?? HINDI[k.replace(/s$/, "")];
+  return HINDI[k];
 }
 
 export default function NeedCard({ need, children }: { need: Need; children?: ReactNode }) {

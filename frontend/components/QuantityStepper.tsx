@@ -5,14 +5,15 @@ type Props = {
   value: number;
   max: number;
   onChange: (n: number) => void;
-  onClaim?: () => void; // when given, a full-width "Claim N" button follows the stepper
-  busy?: boolean;
+  label: string; // item label, for the Claim button's accessible name
+  onClaim: () => void;
+  busy: boolean;
 };
 
 const btn =
   "flex h-11 w-11 items-center justify-center rounded-lg border border-border-strong bg-surface disabled:opacity-40";
 
-export default function QuantityStepper({ id, value, max, onChange, onClaim, busy }: Props) {
+export default function QuantityStepper({ id, value, max, onChange, label, onClaim, busy }: Props) {
   const clamp = (n: number) => onChange(Math.min(max, Math.max(1, Number.isNaN(n) ? 1 : n)));
   return (
     <div className="flex flex-col gap-2">
@@ -38,16 +39,15 @@ export default function QuantityStepper({ id, value, max, onChange, onClaim, bus
         </button>
         <span className="tabular-nums text-sm text-text-muted">of {max} left</span>
       </div>
-      {onClaim && (
-        <button
-          type="button"
-          onClick={onClaim}
-          disabled={busy || max < 1}
-          className="h-12 w-full rounded-lg bg-primary font-semibold text-on-primary disabled:opacity-50"
-        >
-          Claim {value}
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={onClaim}
+        disabled={busy || max < 1}
+        aria-label={`Claim ${value} ${label}`}
+        className="h-12 w-full rounded-lg bg-primary font-semibold text-on-primary disabled:opacity-50"
+      >
+        Claim {value}
+      </button>
     </div>
   );
 }
