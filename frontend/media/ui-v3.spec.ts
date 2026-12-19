@@ -25,9 +25,11 @@ const uncoveredRows = [tonight[0], tonight[1]].map((n) => ({
 const summary = { text: "Tonight 3 shelters were served. 42 blankets reached the shelters and 4 requests were covered. 2 claims lapsed and went back on the board; 1 request was missed.", facts: { sheltersServed: 3, itemsDelivered: { Blankets: 42 }, requestsCovered: 4, claimsLapsed: 2, requestsMissed: 1 } };
 
 const sizes = [{ w: 360, h: 800 }, { w: 1440, h: 900 }];
-const shot = async (page: Page, name: string) => {
-  await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {}); // map tiles; fine if blocked
-  await page.waitForTimeout(500);
+const shot = async (page: Page, name: string, fast = false) => {
+  if (!fast) {
+    await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {}); // map tiles; fine if blocked
+    await page.waitForTimeout(500);
+  }
   await page.screenshot({ path: path.join(OUT, `${name}-${page.viewportSize()!.width}.png`), scale: "css", fullPage: true });
 };
 
@@ -92,7 +94,8 @@ for (const { w, h } of sizes) {
       await shot(page, "c-passcode");
       await coordSignIn(page);
       await readRequest(page);
-      await shot(page, "c-intake-reading");
+      await expect(page.getByText("Reading the message…")).toBeVisible();
+      await shot(page, "c-intake-reading", true); // no waits: the 3 s intake delay would end first
       await expect(page.getByText("Read by Amazon Nova").first()).toBeVisible();
       await shot(page, "c-intake-drafts");
       await page.getByRole("link", { name: "Board" }).click();
