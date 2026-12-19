@@ -26,3 +26,26 @@ Short log of choices made during the autonomous build. Newest last.
 - 2026-12-19 11:00 IST: ClaimWindow catches States.ALL, not only States.Timeout. A ClaimStart failure would otherwise leave the claim pending forever. Lapse is conditional on CLAIMED, so it is a no-op after ClaimNotOpen.
 - 2026-12-19 11:00 IST: The coordinator views also switch with the History API, for the same Windows static-build RSC 404 reason as the volunteer views (/v).
 - 2026-12-19 11:00 IST: The spec's "Playwright on the deployed Amplify URL" is covered by the media capture script (frontend/media/capture.spec.ts). It drives the live app end to end: passcode, Hinglish intake, approve, two-phone race, lapse, delivered, uncovered. The regular Playwright suite runs against a mocked API.
+
+## Redesign (19 Dec 2026): references and choices
+
+What I take from Goonj's "Odha Do Zindagi" winter campaign page (studied; I copied no text, logo or photos):
+1. Open with one strong emotional line about the cold. Theirs reframes the danger as the missing blanket rather than the weather, a calm framing instead of a pity appeal. Ours is written fresh: "Tonight the cold reaches every bed that has no blanket on it."
+2. Impact numbers use Indian digit grouping (3,40,000). They keep theirs inline in bold body text; we make ours the hero, as large stat cards, using toLocaleString("en-IN").
+3. Few, verb-first calls to action. Their page stacks about four near the top and then adds more. We keep three role cards plus one "See tonight live" link.
+4. Their page grows dense with legal and bank blocks, so we keep our home page to a hero, a live strip, cards and the simulated-shelters note.
+5. We use no photos of people and stay plain and respectful. We only show first names of volunteers in public.
+
+What I take from shadcnblocks "dashboard6" (the page returned HTTP 429 on three attempts, so I worked from the brief's description of it rather than a visual study):
+1. Stat cards: a large number, a small muted label, and a small icon.
+2. Four cards in one row on desktop, 2x2 on mobile.
+3. Segmented progress bars where each segment is a stage, in the order delivered, on the way, still needed.
+4. Each bar has a text legend with the numbers and an aria-label, so meaning never relies on colour alone.
+5. Rows: one per shelter, with the bar and a deadline countdown, plus a short feed of the latest claims.
+
+Decisions:
+- Totals add up all needs, not only blankets: Needed = sum of total, Claimed (on the way) = sum of pending, Delivered = sum of delivered, Still uncovered = sum of remaining. These always add up, because remaining + pending + delivered = total. The caption says "blankets and warm clothes, tonight".
+- /tonight is frontend-only. It reads the public GET /needs, which already includes the claims, and shows first names only. There is no backend change, so no stack deploy is needed, only Amplify. Note: GET /needs already returns full volunteer names and volunteer ids to anyone, which predates this redesign. The UI hides them, but the API does not.
+- Mukta is the one font, loaded with next/font. It covers Latin and Devanagari in one family, so the Hindi words keep rendering.
+- There is now a single dark theme: navy page, off-white cards, amber primary. The focus outline is amber on navy and dark ink inside cards, so it stays at least 3:1 on both.
+- Running the Playwright suite needs a build with NEXT_PUBLIC_API_URL=https://api.test.
