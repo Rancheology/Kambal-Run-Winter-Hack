@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-19, after the click-speed fix. The click-speed fix is live (Amplify job 12); next is the user's video recording and submission.
+As of 2026-12-19, after the click-speed fix, the demo video draft is rendered. The click-speed fix is live (Amplify job 12); next is the user's review of the draft, voiceover and console shots, then submission.
 
 ## Milestones
 
@@ -71,3 +71,12 @@ None open. Known limits: `docs/HANDOFF.md`, section 4.
 - Tests on main: 358 passed, 29 skipped, 0 failed.
 - Deployed as Amplify job 12 SUCCEED. All 5 pages return 200. Smoke 11 PASS, 0 FAIL.
 - Budget: 96.07 of 100 USD excluding credits. The 50% and 80% alerts are in ALARM; 100% is OK.
+
+## Demo video (19 Dec 2026)
+
+- Draft: video/out/kambal-run-draft.mp4, 2:45, 1920x1080, 30 fps, no audio (gitignored, local only). The preview is at video/out/preview.mp4.
+- Voiceover script: video/VOICEOVER.md, 204 words, with steps for console shot 1 (Step Functions) and console shot 2 (DynamoDB).
+- Live clips are in video/clips/ (gitignored), recorded live on 19 Dec.
+- Demo data was reset at the end. The seeded deadlines are this evening's, so run scripts/reset.py again before any further live recording.
+- Budget: 96.07 of 100 USD excluding credits. The 50% and 80% alerts are in ALARM; 100% is OK.
+- Open: the user to record the voiceover and console shots, and to review and edit the draft. Known weak spots: phone zooms are subtle (about 1.15x), and still frames hold at the ends of beats 1 and 2 for about 8-14 s.

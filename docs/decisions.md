@@ -94,3 +94,13 @@ Decisions:
   - back to /tonight: 866 → 80 ms;
   - Claim → list updated: 855 → 384 ms;
   - first visit to /uncovered: unchanged at about 870 ms, since no data is cached yet.
+
+## Demo video (19 Dec 2026)
+
+- No Remotion plugin was installed, so the video uses the Remotion npm package (4.0.550), installed only in video/. The capture is Playwright in video/capture/ (its own package).
+- Playwright and Chrome screencast record at CSS-pixel size even with deviceScaleFactor 2 (verified with ffprobe), so the clips are 1440x900 and 390x844 at 1x. Zoom depth is capped by footage resolution (desktop about 1.5x), so zooms never upscale into blur. The 1440x900 viewport was kept, so the app looks as the user specified.
+- Nova read "aaj raat 20 kambal chahiye, 8 baje tak" as 08:00, and after 8 PM the backend rolls a past time to the next day. Without app changes, beat 1 shows the coordinator correcting the deadline to 8 PM on camera before approving, captioned "Check it, correct it, approve it."
+- In beat 2, the capture blocks the phones' GET /needs polls for the few seconds after the tap, so the loser's "All taken now" card stays on screen. The claim race itself is the real live conditional write.
+- Capture safety: MOCK mode refuses non-localhost BASE_URL and aborts any execute-api request. A failed beat saves `<name>.FAILED.webm` and never overwrites a good clip.
+- The user said they would review the final video themselves, so the later video-only changes skipped the reviewer subagent. The budget checks and the live-safety guard were kept.
+- Spotted, not fixed (no app changes during video work): the SNS lapse email says "1 blankets" (no singular form).
