@@ -81,3 +81,16 @@ Decisions:
 - Map: OpenStreetMap raster tiles drawn as `<img>` with Web-Mercator pins, chosen over an OSM iframe embed because that embed re-fits its zoom and misplaced the pins. Pins use approximate area coordinates (lib/places.ts), captioned "Approximate locations of simulated shelters", with a linked "© OpenStreetMap contributors" attribution. There is no API key and no new dependency.
 - The coordinator gained a three-column layout (shelters, Nova verification, context and metrics). The shelter select is kept as the accessible way to pick a shelter.
 - Test edits were made only where the mockup changed visible structure: the "Original Message (Hinglish)" label, the three-column check, `article h3` on uncovered, and "Thank you, Bilal".
+
+## Click speed (19 Dec 2026)
+
+- Cause: the API is in Sydney and the users are in India. The server takes about 30 ms, but each request costs about 0.3 s warm and 0.8 s cold. Moving Region was rejected: it needs a full redeploy, with only about 4 USD of budget headroom.
+- usePoll keeps the last result per key in a module cache and shows it on revisit. A generation guard stops an older poll overwriting a fresh claim.
+- Claim, Delivered and Approve update lists from the POST response at once. Claims still never show success before the server answers.
+- prefetch={false} on every next/link. The static export writes `__next.<page>/__PAGE__.txt` but Next requests `__next.<page>.__PAGE__.txt`, which 404s on Amplify too. A tap landing during that in-flight prefetch was silently dropped, which was also the cause of the flaky totals test. Remove it if Next or the export fixes the file naming.
+- A preconnect to the API origin, .press active feedback (reduced-motion safe), aria-busy on async buttons, and a 400 ms count-up.
+- Measured with a 300 ms mocked delay:
+  - nav /tonight → /v: 864 → 198 ms;
+  - back to /tonight: 866 → 80 ms;
+  - Claim → list updated: 855 → 384 ms;
+  - first visit to /uncovered: unchanged at about 870 ms, since no data is cached yet.

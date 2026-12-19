@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-19, after the UI v3 deploy. UI v3 is live; next is the user's video recording and submission.
+As of 2026-12-19, after the click-speed fix. The click-speed fix is live (Amplify job 12); next is the user's video recording and submission.
 
 ## Milestones
 
@@ -64,3 +64,10 @@ None open. Known limits: `docs/HANDOFF.md`, section 4.
 - Screenshots of 14 screens at 360 and 1440 (28 PNGs, mocked data) are in `docs/media/ui-v3/`.
 - Cost: the `kambal-run` budget (excluding credits) is at 96.07 USD of 100. The 50% and 80% alerts are in ALARM; 100% is OK. Credit-adjusted month-to-date ≈ 0 USD (0 INR). Roughly 4 USD of headroom before the hard limit stops paid AWS work.
 - Still open: the live webm clips in `docs/media/` show older designs, and re-recording them needs the live data reset, which auto mode blocks.
+
+## Click speed (19 Dec 2026)
+
+- Fix: per-key poll cache, optimistic list updates from POST responses, prefetch off, preconnect, press feedback and count-up, so repeat navigation is much faster (see docs/decisions.md).
+- Tests on main: 358 passed, 29 skipped, 0 failed.
+- Deployed as Amplify job 12 SUCCEED. All 5 pages return 200. Smoke 11 PASS, 0 FAIL.
+- Budget: 96.07 of 100 USD excluding credits. The 50% and 80% alerts are in ALARM; 100% is OK.
