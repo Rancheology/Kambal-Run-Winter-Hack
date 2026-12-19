@@ -2,6 +2,8 @@
 
 Raw clips are in `docs/media/` (see "Raw clips and capture" at the end). Shelters are shown as "(simulated)". App URL: https://main.d1cdsx4i5fok61.amplifyapp.com. API URL: https://kbywwelx66.execute-api.ap-southeast-2.amazonaws.com.
 
+UI v2 (dark theme) screenshots of every screen at 360 px and 1440 px are in `docs/media/ui-v2/` (mocked data). The older clips in `docs/media/` show the previous design; re-record live takes for the video.
+
 ## Before each take
 
 1. From the repo root, reset the data:
@@ -40,6 +42,7 @@ The race numbers in the last rows must match your deployed `race.py` output. Che
 - Paste exactly: `30 kambal aur 10 bachon ke jacket chahiye, 11 baje tak`
 - Click Read request. Draft cards appear. Change one field, for example the quantity. Click Approve. The page jumps to the board.
 - Result: Shelter A has a 30-blanket need and a 10-jacket need, nothing claimed.
+- The intake is now two columns on desktop: the original message with its language tag (e.g. Hinglish) on the left, and the draft cards with a "Read by Amazon Nova" badge on the right. Skeleton cards show while Nova reads. Point at the badge when you say "An agent on Amazon Bedrock reads Hindi and Hinglish".
 
 ### 0:40-1:10 Two-phone claim race
 
@@ -59,6 +62,7 @@ The race numbers in the last rows must match your deployed `race.py` output. Che
 - Demo mode window is 120 seconds. Wait 2 minutes. Show the coordinator board at `https://main.d1cdsx4i5fok61.amplifyapp.com/coordinator/?view=board` while it counts down.
 - The claim turns "Lapsed" and the quantity returns to the need. Cut to the inbox for the "Kambal Run: claim lapsed" email.
 - Trim the 120 seconds of waiting when you edit.
+- On `/tonight/` the lapsed claim shows "Reopened automatically" under its status, which is a good close-up.
 
 ### 1:35-1:50 Delivered
 
@@ -87,6 +91,8 @@ The race numbers in the last rows must match your deployed `race.py` output. Che
 ### 2:35-2:55 Summary and honest line
 
 - Show the night summary only if it was built. Then say the shelters are simulated.
+
+The footer on every page lists the AWS services; a slow pan over it works as a closing shot.
 
 ## Raw clips and capture
 

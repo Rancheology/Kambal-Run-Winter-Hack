@@ -49,3 +49,24 @@ Decisions:
 - Mukta is the one font, loaded with next/font. It covers Latin and Devanagari in one family, so the Hindi words keep rendering.
 - There is now a single dark theme: navy page, off-white cards, amber primary. The focus outline is amber on navy and dark ink inside cards, so it stays at least 3:1 on both.
 - Running the Playwright suite needs a build with NEXT_PUBLIC_API_URL=https://api.test.
+
+## UI v2 (19 Dec 2026)
+
+- Bugs fixed:
+  - My runs showed the shelter name twice, because the seed names already contain "(simulated)" and the page appended it again;
+  - one pluralize helper (frontend/lib/format.ts, plural()) now drives every "N item" text ("1 blanket");
+  - need cards now use the item as the title with "N left of M" under it.
+- Home showing 0 while /tonight showed 10 could not be reproduced against the live API: both pages gave the same totals, including after client navigation. Both pages now share one useNeeds() hook, and a test (totals-same.spec.ts) asserts identical totals.
+- Theme: dark slate cards (slate-800, slate-700 border, an amber inner glow on hover) replace the cream ones. Amber stays the only button accent. The numbers and bar segments share colours: needed amber, on the way orange, delivered green, uncovered red. Every text colour is at least 4.5:1 on cards and on navy.
+- Stat numbers count up with requestAnimationFrame and jump straight to the value under reduced motion. Screen readers get only the final number (an sr-only span; the animated digits are aria-hidden).
+- Header: logo left, nav right (Tonight, Volunteer, Coordinator, Uncovered) with aria-current, and a "Live, updated Xs ago" dot fed by a module-level last-success timestamp in lib/poll.ts. The usePoll API is unchanged. The dot doesn't pulse under reduced motion and is not a live region, so screen readers aren't spammed.
+- Footer on every page names the AWS services and keeps "Shelters in this demo are simulated." (one instance per page).
+- The coordinator intake shows the AI work: the original message with its language tag, the draft cards badged "Read by Amazon Nova", and skeleton cards while Nova reads.
+- /tonight marks lapsed claims "Reopened automatically" (Step Functions returns the quantity on lapse).
+- The UI v2 screenshots in docs/media/ui-v2/ come from a mocked local run (frontend/media/ui-v2.spec.ts), not the live API. The live data reset that the live capture needs is blocked by auto mode, and mocked data gives a deterministic shot of every screen and state. Run it with: `NEXT_PUBLIC_API_URL=https://api.test npm run build` then `npx playwright test -c media/ui-v2.config.ts` from frontend/.
+- Some existing tests were edited only where the requested design changed an assertion:
+  - link lookups scoped to <main>, because of the duplicate nav names;
+  - the home Tab limit raised from 6 to 12, for the header nav;
+  - cream-card luminance flipped to dark;
+  - "AI read this" changed to "Read by Amazon Nova";
+  - "30 Blankets" changed to "Blankets".

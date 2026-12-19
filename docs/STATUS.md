@@ -35,6 +35,14 @@ As of 2026-12-19 10:20 IST.
 - Pending: fresh docs/media screenshots and clips. The live capture needs a data reset (scripts/reset.py), which auto mode blocked; it needs the user's approval. The screenshots in docs/media still show the old design.
 - docs/VIDEO.md updated for /tonight.
 
+## UI v2 (19 Dec 2026)
+
+- Done and committed on main: the bug fixes (shelter name once, plurals, item-first need cards, shared totals), the dark slate cards with coloured numbers and count-up, the header nav with the live dot, the AWS footer, the two-column hero with blanket and moon art, desktop grids, red countdowns under 1 hour, animated bars, toasts on claim and delivered, empty states, the intake showing Nova's work, and "Reopened automatically" on /tonight.
+- Tests: 346 Playwright tests pass (mobile-360, mobile-390, desktop, plus 1440 px checks), 0 failed, with axe checks. One check (identical totals on home and /tonight at 360 px) failed once on a cold first run and passed on every rerun since.
+- Screenshots: 26 PNGs (13 screens × 360 and 1440 px) in docs/media/ui-v2/, from mocked data.
+- Deploy: pending, being redeployed now.
+- Still pending: re-recording the live clips in docs/media (they show the first design), which needs the data reset that auto mode blocks.
+
 ## Remaining (yours)
 
 See `docs/HANDOFF.md`, section 3: delete the budget in the first AWS account, fill the README TODO, record the video, push a public repo, submit by 20 Dec 2026, 9 PM IST.
