@@ -103,6 +103,9 @@ textarea {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+  .live-dot {
+    animation: none;
+  }
 }
 
 /* home and /tonight break out of the 720px column on desktop; the header uses the same width */

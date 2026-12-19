@@ -4,12 +4,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 // Time of the last successful poll on this page, for the header's "updated Xs ago".
 let lastOk: number | null = null;
 const listeners = new Set<() => void>();
-export const useLastOk = () =>
-  useSyncExternalStore(
-    (cb) => (listeners.add(cb), () => void listeners.delete(cb)),
-    () => lastOk,
-    () => null,
-  );
+const subscribe = (cb: () => void) => (listeners.add(cb), () => void listeners.delete(cb));
+export const useLastOk = () => useSyncExternalStore(subscribe, () => lastOk, () => null);
 
 export function usePoll<T>(fetcher: () => Promise<T>, intervalMs = 5000) {
   const [data, setData] = useState<T | null>(null);

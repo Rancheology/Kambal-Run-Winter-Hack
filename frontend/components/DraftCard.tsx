@@ -29,8 +29,10 @@ export default function DraftCard({ id, draft, onChange, manual }: Props) {
           <Sparkles size={14} aria-hidden="true" />
           Read by Amazon Nova
         </span>
-        <span className={`ml-auto inline-block h-3 w-3 rounded-full ${DOT[draft.confidence]}`} aria-hidden="true" />
-        <span>{draft.confidence[0].toUpperCase() + draft.confidence.slice(1)} confidence</span>
+        <span className="ml-auto inline-flex items-center gap-2">
+          <span className={`inline-block h-3 w-3 rounded-full ${DOT[draft.confidence]}`} aria-hidden="true" />
+          {draft.confidence[0].toUpperCase() + draft.confidence.slice(1)} confidence
+        </span>
       </p>
       )}
       {field(
