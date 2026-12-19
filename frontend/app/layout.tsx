@@ -17,9 +17,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen">
         <Header />
         <main className="mx-auto max-w-[720px] px-4 py-6">{children}</main>
-        <footer className="mx-auto flex max-w-[720px] flex-col gap-1 px-4 pb-8 text-xs text-text-muted md:max-w-[calc(1200px+4rem)] md:px-8">
-          <p>Built on AWS: Amazon Bedrock (Nova), DynamoDB, Step Functions, Lambda, API Gateway, Amplify</p>
-          <p>Shelters in this demo are simulated.</p>
+        <footer className="mt-6 border-t border-border">
+          <div className="shell py-5 text-center text-xs text-text-muted">
+            <p>Built on AWS: Amazon Bedrock (Nova), DynamoDB, Step Functions, Lambda, API Gateway, Amplify • Real-time shelter status.</p>
+            <p>Shelters in this demo are simulated.</p>
+          </div>
         </footer>
       </body>
     </html>

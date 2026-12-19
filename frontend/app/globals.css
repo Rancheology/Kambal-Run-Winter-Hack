@@ -37,6 +37,18 @@
   .live-dot {
     animation: live-pulse 2s ease-out infinite;
   }
+  .shell {
+    margin-inline: auto;
+    width: 100%;
+    max-width: calc(1280px + 4rem);
+    padding-inline: 1rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .shell {
+    padding-inline: 2rem;
+  }
 }
 
 @keyframes live-pulse {
@@ -69,7 +81,8 @@ html {
 }
 
 body {
-  background: var(--bg);
+  background: radial-gradient(ellipse 80% 40% at 80% 0%, rgba(242, 163, 58, 0.07), transparent), var(--bg);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-mukta), system-ui, sans-serif;
   line-height: 1.5;
@@ -108,11 +121,11 @@ textarea {
   }
 }
 
-/* home and /tonight break out of the 720px column on desktop; the header uses the same width */
+/* home and /tonight break out of the 720px column on desktop; header and footer use .shell, the same width */
 @media (min-width: 768px) {
   .wide {
-    width: min(1200px, calc(100vw - 4rem));
+    width: min(1280px, calc(100vw - 4rem));
     /* margin, not transform: a transform would trap position:fixed children (Toast) */
-    margin-left: calc(50% - min(1200px, calc(100vw - 4rem)) / 2);
+    margin-left: calc(50% - min(1280px, calc(100vw - 4rem)) / 2);
   }
 }

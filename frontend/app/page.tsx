@@ -1,48 +1,48 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, HandHeart, ClipboardList, AlertTriangle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import HeroArt from "@/components/HeroArt";
-import TonightStats from "@/components/TonightStats";
-import { useNeeds } from "@/lib/tonight";
-
-const links = [
-  { href: "/v", label: "I want to help", who: "For volunteers who can carry blankets tonight.", icon: HandHeart },
-  { href: "/coordinator", label: "Coordinator", who: "For shelter staff who post tonight's request.", icon: ClipboardList },
-  { href: "/uncovered", label: "Uncovered tonight", who: "For anyone who wants to see where help is still missing.", icon: AlertTriangle },
-];
+import TonightDashboard from "@/components/TonightDashboard";
+import { fmt, totals, useNeeds } from "@/lib/tonight";
 
 export default function Home() {
   const { data, error } = useNeeds();
+  const t = data ? totals(data) : null;
+  const pct = t && t.needed > 0 ? Math.round((t.delivered / t.needed) * 100) : 0;
   return (
-    <div className="wide flex flex-col gap-6">
-      <div className="grid items-center gap-6 lg:grid-cols-[3fr_2fr]">
-        <div className="flex flex-col gap-3">
-          <h1 className="max-w-[24ch] text-[32px] font-bold leading-tight lg:text-5xl">
-            Tonight the cold reaches every bed that has no blanket on it.
+    <div className="wide flex flex-col gap-8">
+      <div className="grid items-center gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <div className="flex flex-col gap-4">
+          <h1 className="max-w-[26ch] text-[32px] font-bold leading-tight sm:text-4xl lg:text-[40px]">
+            Tonight the cold reaches <span className="text-primary">every bed that has no blanket on it.</span>
           </h1>
-          <p className="max-w-[60ch] text-lg text-text-muted">
-            Kambal Run splits a shelter&apos;s blanket request into pieces that volunteers claim, so each blanket has exactly one person
-            bringing it.
+          <p className="max-w-[56ch] text-lg text-text-muted">
+            Kambal Run coordinates volunteers so every shelter request is filled. Claim a delivery and help warm Delhi&apos;s night.
           </p>
-          <Link href="/tonight" className="mt-2 flex min-h-11 w-fit items-center gap-2 rounded-xl bg-primary px-4 font-semibold text-on-primary">
-            See tonight live
-            <ArrowRight size={18} aria-hidden="true" />
-          </Link>
+          {t && (
+            <div className="flex max-w-xl flex-col gap-1.5">
+              <p className="font-semibold">Live Warmth Meter • {pct}% of tonight&apos;s need covered</p>
+              <div role="progressbar" aria-label="Share of tonight's need delivered" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2.5 overflow-hidden rounded-full bg-surface ring-1 ring-border">
+                <div className="h-full rounded-full bg-gradient-to-r from-primary to-seg-delivered transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${pct}%` }} />
+              </div>
+              <p className="text-sm text-text-muted">{fmt(t.delivered)} of {fmt(t.needed)} blankets &amp; warm clothes covered</p>
+            </div>
+          )}
+          <div className="mt-1 flex flex-wrap gap-3">
+            <Link href="/v" className="flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-on-primary">
+              Volunteer Now: Claim a Run
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+            <Link href="/coordinator" className="flex min-h-11 items-center rounded-xl border border-border-strong px-5 font-semibold hover:bg-surface">
+              Coordinator Intake
+            </Link>
+          </div>
         </div>
-        <div className="hidden justify-center lg:flex">
+        <div className="hidden justify-center md:flex">
           <HeroArt />
         </div>
       </div>
-      <TonightStats needs={data} error={!!error} />
-      <nav className="grid gap-3 md:grid-cols-3">
-        {links.map(({ href, label, who, icon: Icon }) => (
-          <Link key={href} href={href} className="card flex min-h-14 flex-col gap-1 p-4">
-            <Icon size={24} aria-hidden="true" className="text-primary" />
-            <span className="text-lg font-semibold">{label}</span>
-            <span className="text-sm text-text-muted">{who}</span>
-          </Link>
-        ))}
-      </nav>
+      <TonightDashboard needs={data} error={!!error} />
     </div>
   );
 }
