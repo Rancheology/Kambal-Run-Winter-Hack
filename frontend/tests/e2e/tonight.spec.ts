@@ -15,7 +15,7 @@ const needs = [
 test.beforeEach(async ({ page }) => {
   await mockApi(page, { needs });
   await page.goto("/tonight/");
-  await expect(page.getByText("1,00,030")).toBeVisible();
+  await expect(page.getByText("1,00,030", { exact: true })).toBeVisible();
 });
 
 test("totals use Indian grouping", async ({ page }) => {
@@ -27,9 +27,9 @@ test("totals use Indian grouping", async ({ page }) => {
 test("one row per shelter with segment numbers, earliest deadline first", async ({ page }) => {
   const rows = page.getByTestId("shelter-row");
   await expect(rows).toHaveCount(2);
-  await expect(rows.first()).toContainText("Shelter B (simulated)");
+  await expect(rows.first()).toContainText("Shelter B (Nizamuddin)");
   await expect(rows.last().getByRole("img")).toHaveAttribute("aria-label", "50000 delivered, 10000 on the way, 40000 still needed");
-  await expect(rows.last()).toContainText("Delivered 50,000");
+  await expect(rows.last()).toContainText("Delivered: 50,000");
 });
 
 test("feed: first names only, newest first, at most 6", async ({ page }) => {
@@ -56,7 +56,7 @@ test("bad claim data and a covered shelter do not break the page", async ({ page
   ];
   await mockApi(page, { needs: bad });
   await page.goto("/tonight/");
-  await expect(page.getByText("Covered", { exact: true })).toBeVisible();
+  await expect(page.getByText("Covered ✓ 5/5 Delivered")).toBeVisible();
   await expect(page.getByTestId("feed-item")).toHaveCount(1);
   await expect(page.locator("body")).not.toContainText("NaN");
 });

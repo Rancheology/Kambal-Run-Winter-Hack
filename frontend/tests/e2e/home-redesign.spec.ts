@@ -14,12 +14,12 @@ test("home shows the four totals in Indian grouping", async ({ page }) => {
   for (const t of ["3,40,030", "55,000", "65,030", "2,20,000"]) await expect(page.getByText(t).first()).toBeVisible();
 });
 
-test("home has h1, simulated note, three 44px links and a /tonight link", async ({ page }) => {
+test("home has h1, simulated note, two 44px hero links and a /tonight link", async ({ page }) => {
   await mockApi(page, { needs });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByText("Shelters in this demo are simulated.")).toBeVisible();
-  for (const [name, href] of [[/I want to help/, "/v/"], [/Coordinator/, "/coordinator/"], [/Uncovered tonight/, "/uncovered/"]] as const) {
+  for (const [name, href] of [[/Volunteer Now/, "/v/"], [/Coordinator Intake/, "/coordinator/"]] as const) {
     const a = page.getByRole("main").getByRole("link", { name });
     await expect(a).toHaveAttribute("href", new RegExp(`${href}$`));
     expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -30,7 +30,7 @@ test("home has h1, simulated note, three 44px links and a /tonight link", async 
 test("home survives a failing /needs: links render, no NaN", async ({ page }) => {
   await page.route(`${API}/**`, (r) => r.fulfill(json(500, { error: { code: "X", message: "boom" } })));
   await page.goto("/");
-  for (const n of [/I want to help/, /Coordinator/, /Uncovered tonight/]) await expect(page.getByRole("main").getByRole("link", { name: n })).toBeVisible();
+  for (const n of [/Volunteer Now/, /Coordinator Intake/]) await expect(page.getByRole("main").getByRole("link", { name: n })).toBeVisible();
   await page.waitForTimeout(500);
   expect(await page.locator("body").innerText()).not.toContain("NaN");
 });

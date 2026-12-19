@@ -38,6 +38,8 @@ export const need = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+export const weather = { city: "Delhi", tempC: 4.2, feelsLikeC: 1.8, description: "haze", updatedAt: new Date().toISOString() };
+
 export const json = (status: number, body: unknown) => ({
   status,
   contentType: "application/json",
@@ -59,6 +61,7 @@ export async function mockApi(page: Page, m: Mock) {
     const url = new URL(req.url());
     const p = url.pathname;
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } });
+    if (req.method() === "GET" && p === "/weather") return route.fulfill(json(200, weather));
     if (req.method() === "GET" && p === "/needs") return route.fulfill(json(200, m.needs ?? []));
     if (req.method() === "GET" && p === "/claims") return route.fulfill(json(200, m.runs ?? []));
     if (req.method() === "POST" && p.endsWith("/delivered")) {
