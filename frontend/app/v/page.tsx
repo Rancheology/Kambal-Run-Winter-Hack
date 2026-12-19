@@ -22,14 +22,16 @@ const first = (remaining: number) => Math.min(10, remaining);
 function Join({ onDone }: { onDone: (v: Volunteer) => void }) {
   const [name, setName] = useState("");
   return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (name.trim()) onDone(saveVolunteer(name));
-      }}
-    >
-      <h1 className="text-[22px] font-semibold">Join as a volunteer</h1>
+    <div className="wide">
+    <div className="flex max-w-[480px] flex-col gap-4">
+      <h1 className="text-[28px] font-bold">Join as a volunteer</h1>
+      <form
+        className="card flex flex-col gap-3 p-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (name.trim()) onDone(saveVolunteer(name));
+        }}
+      >
       <label htmlFor="vname">First name</label>
       <input
         id="vname"
@@ -38,13 +40,15 @@ function Join({ onDone }: { onDone: (v: Volunteer) => void }) {
         value={name}
         onChange={(e) => setName(e.target.value)}
         autoComplete="given-name"
-        className="h-12 rounded-lg border border-border-strong bg-surface px-3"
+        className="h-12 rounded-xl border border-border-strong bg-surface px-3"
       />
-      <button type="submit" className="h-12 rounded-lg bg-primary font-semibold text-on-primary">
+      <button type="submit" className="h-12 rounded-xl bg-primary font-semibold text-on-primary">
         Start
       </button>
+      </form>
       <p className="text-sm text-text-muted">Shelters in this demo are simulated.</p>
-    </form>
+    </div>
+    </div>
   );
 }
 
@@ -89,8 +93,8 @@ function Needs({ v }: { v: Volunteer }) {
   const [toast, setToast] = useState<string | null>(null);
   const open = data?.filter((n) => n.remaining > 0);
   return (
-    <div className="flex flex-col gap-4">
-      {error != null && !data && <p>Could not load requests. Trying again.</p>}
+    <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {error != null && !data && <p className="col-span-full">Could not load requests. Trying again.</p>}
       {open?.length === 0 && (
         <EmptyState icon={PackageOpen} text="No open requests right now. Check back soon." actionLabel="My runs" actionHref="/v/?view=mine" onAction={goView("mine")} />
       )}
@@ -150,7 +154,7 @@ function Run({ c, need, v, onDone }: { c: Claim; need: Need; v: Volunteer; onDon
   }
 
   return (
-    <article className={`rounded-xl border border-border bg-surface p-4 ${status === "LAPSED" ? "text-text-muted" : ""}`}>
+    <article className={`card p-4 ${status === "LAPSED" ? "text-text-muted" : ""}`}>
       <h2 className="text-lg font-semibold">
         {c.qty} {need.itemLabel}
         {hi && <span lang="hi"> ({hi})</span>}
@@ -161,7 +165,7 @@ function Run({ c, need, v, onDone }: { c: Claim; need: Need; v: Volunteer; onDon
       {status === "CLAIMED" && (
         <div className="mt-3 flex flex-col gap-3">
           <Countdown expiresAt={c.expiresAt} />
-          <button disabled={busy} onClick={go} aria-label={`Delivered: ${c.qty} ${need.itemLabel}`} className="h-12 w-full rounded-lg bg-primary font-semibold text-on-primary disabled:opacity-50">
+          <button disabled={busy} onClick={go} aria-label={`Delivered: ${c.qty} ${need.itemLabel}`} className="h-12 w-full rounded-xl bg-primary font-semibold text-on-primary disabled:opacity-50">
             Delivered
           </button>
         </div>
@@ -182,8 +186,8 @@ function Run({ c, need, v, onDone }: { c: Claim; need: Need; v: Volunteer; onDon
 function Mine({ v }: { v: Volunteer }) {
   const { data, error, refresh } = usePoll(() => getClaims(v.id));
   return (
-    <div className="flex flex-col gap-4">
-      {error != null && !data && <p>Could not load your runs. Trying again.</p>}
+    <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {error != null && !data && <p className="col-span-full">Could not load your runs. Trying again.</p>}
       {data?.length === 0 && (
         <EmptyState icon={ClipboardList} text="You haven't taken anything yet." actionLabel="See open needs" actionHref="/v/?view=needs" onAction={goView("needs")} />
       )}
@@ -213,14 +217,14 @@ function Volunteer_() {
       href={`/v/?view=${id}`}
       onClick={goView(id)}
       aria-current={view === id ? "page" : undefined}
-      className={`flex min-h-11 flex-1 items-center justify-center rounded-lg border ${view === id ? "border-primary bg-primary font-semibold text-on-primary" : "border-border-strong bg-surface"}`}
+      className={`flex min-h-11 flex-1 items-center justify-center rounded-xl border ${view === id ? "border-primary bg-primary font-semibold text-on-primary" : "border-border-strong"}`}
     >
       {label}
     </a>
   );
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-lg font-semibold">Hi, {v.name}</p>
+    <div className="wide flex flex-col gap-4">
+      <h1 className="text-[28px] font-bold">Hi, {v.name}</h1>
       <nav aria-label="Volunteer views" className="flex gap-2">
         {tab("needs", "Open needs")}
         {tab("mine", "My runs")}

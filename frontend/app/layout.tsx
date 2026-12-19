@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={mukta.variable}>
       <body className="min-h-screen">
         <header className="border-b border-border">
-          <div className="mx-auto flex max-w-[720px] items-center px-4 py-2">
+          <div className="mx-auto flex max-w-[720px] items-center px-4 py-2 md:max-w-[calc(1040px+4rem)] md:px-8">
             <Link href="/" className="flex min-h-11 items-center gap-2 text-lg font-semibold">
               <Logo />
               Kambal Run

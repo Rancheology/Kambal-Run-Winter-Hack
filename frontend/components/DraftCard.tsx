@@ -22,7 +22,7 @@ export default function DraftCard({ id, draft, onChange, manual }: Props) {
     </div>
   );
   return (
-    <article className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+    <article className="card flex flex-col gap-3 p-4">
       {!manual && (
       <p className="flex items-center gap-2 text-sm text-text-muted">
         <Sparkles size={16} aria-hidden="true" />
