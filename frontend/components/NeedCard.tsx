@@ -31,7 +31,7 @@ export default function NeedCard({ need, children }: { need: Need; children?: Re
             {hi && <span lang="hi"> ({hi})</span>}
           </h2>
           <p className="text-sm text-text-muted">
-            {need.shelterName} (simulated), {need.shelterArea}
+            {need.shelterName}, {need.shelterArea}
           </p>
         </div>
       </div>
