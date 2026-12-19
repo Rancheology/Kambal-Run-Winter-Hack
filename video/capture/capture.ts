@@ -73,7 +73,8 @@ async function open(name: string, kind: typeof DESK | typeof PHONE, init: (a: { 
       return route.fulfill({ status: r.status, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(r.body) });
     });
   }
-  const rec = { tmp, name, ctx, page: await ctx.newPage(), t0, clicks: [], focus: [], notes: {} } as Rec;
+  const t1 = Date.now(); // the video starts when the page is created
+  const rec = { tmp, name, ctx, page: await ctx.newPage(), t0: t1, clicks: [], focus: [], notes: {} } as Rec;
   open_.push(rec);
   return rec;
 }
@@ -106,22 +107,22 @@ function dur(f: string) {
   throw new Error("ffprobe gave no duration for " + f);
 }
 
-// Closes the contexts, saves the webm and merges meta. t = seconds into the video: anchored to the moment recording stopped.
+// Closes the contexts, saves the webm and merges meta. t = seconds into the video, counted from page creation (Playwright can pad the video tail, so counting back from the end drifts).
 async function finish(failed: boolean, ...rs: Rec[]) {
   fs.mkdirSync(CLIPS, { recursive: true });
   const metaFile = path.join(CLIPS, "meta.json");
+  const wc = Date.now(); // one stop time for all clips, so two phones share a timeline
+  await Promise.all(rs.map((r) => r.ctx.close().catch(() => {})));
   for (const r of rs) {
     open_.splice(open_.indexOf(r), 1);
     try {
-      const wc = Date.now();
       const vid = r.page.video()!;
       const vp = r.page.viewportSize()!;
-      await r.ctx.close();
       const out = path.join(CLIPS, `${r.name}${failed ? ".FAILED" : ""}.webm`);
       await vid.saveAs(out);
       if (failed) { console.log(`failed beat: kept ${out}; meta.json and the good clip are untouched`); continue; }
       const D = dur(out);
-      const t = (w: number) => Math.max(0, +((w - wc) / 1000 + D).toFixed(2));
+      const t = (w: number) => Math.max(0, +((w - r.t0) / 1000).toFixed(2));
       const meta = fs.existsSync(metaFile) ? JSON.parse(fs.readFileSync(metaFile, "utf8")) : {};
       meta[r.name] = {
         durationSec: +D.toFixed(2), pixelWidth: Number(execFileSync("ffprobe", ["-v", "error", "-select_streams", "v", "-show_entries", "stream=width", "-of", "csv=p=0", out]).toString().trim()), viewport: vp,
@@ -145,6 +146,13 @@ const feedItem = (p: Page, who: string, n: any) =>
 const stats = (p: Page) => p.getByRole("region", { name: "Tonight's totals" });
 
 // ---- beats ----
+// Next 8:00 PM IST as a datetime-local value: today if still ahead, else tomorrow. IST is a fixed UTC+5:30.
+function next8pmIST() {
+  const ist = new Date(Date.now() + 5.5 * 3600e3);
+  if (ist.getUTCHours() >= 20) ist.setUTCDate(ist.getUTCDate() + 1);
+  return ist.toISOString().slice(0, 10) + "T20:00";
+}
+
 async function beat1() {
   await warmup(2);
   const r = await open("beat1-intake", DESK, initDesk, { key: passcode(), vol: undefined });
@@ -152,32 +160,38 @@ async function beat1() {
   await p.goto(`${BASE}/coordinator/?view=intake`);
   await p.getByLabel("Caretaker's message").waitFor();
   await p.getByRole("option", { name: "Shelter A (simulated)" }).waitFor({ state: "attached" });
+  await sleep(2000); // hold on the empty form
   await p.getByLabel("Shelter", { exact: true }).selectOption({ label: "Shelter A (simulated)" });
-  await sleep(1500);
-  await p.getByLabel("Caretaker's message").fill(PASTE);
+  await sleep(1200);
+  await click(r, p.getByLabel("Caretaker's message"), "message box");
+  await p.keyboard.type(PASTE, { delay: 45 });
   await sleep(1200);
   await click(r, p.getByRole("button", { name: "Read request" }), "Read request");
-  const card = p.locator("article").filter({ hasText: "Item 1" });
-  await card.first().waitFor({ timeout: 60_000 });
-  await sleep(500);
   const cards = p.locator("article").filter({ hasText: /^Item \d/ });
+  await cards.first().waitFor({ timeout: 60_000 });
+  await sleep(500);
   if ((await cards.count()) !== 1) throw new Error(`expected exactly 1 draft card, got ${await cards.count()}; check the model output`);
   await mark(r, "draft cards", cards.first());
   r.notes.draftQty = await p.locator("#d0-qty").inputValue();
-  r.notes.draftDeadline = await p.locator("#d0-deadline").inputValue();
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  r.notes.deadlineNextDay = !String(r.notes.draftDeadline).startsWith(today);
-  if (r.notes.deadlineNextDay) console.warn("WARN: past 8 PM IST, the backend moved the deadline to tomorrow:", r.notes.draftDeadline);
-  await sleep(2500);
+  r.notes.draftDeadline = await p.locator("#d0-deadline").inputValue(); // Nova reads "8 baje" as 08:00, so this is the wrong value on purpose
+  await sleep(3000);
+  // correct the deadline the way a user would: click the datetime-local field, then enter the value
+  const dl = p.locator("#d0-deadline");
+  r.notes.deadlineSet = next8pmIST();
+  await click(r, dl, "deadline");
+  await dl.fill(r.notes.deadlineSet as string);
+  await sleep(400);
+  await mark(r, "deadline corrected", dl);
+  await sleep(2000);
   const approve = p.getByRole("button", { name: /^Approve/ });
-  if (await approve.isDisabled()) throw new Error("Approve is disabled (the model left quantity or deadline empty); check the draft card");
+  if (await approve.isDisabled()) throw new Error("Approve is disabled (quantity or deadline empty); check the draft card");
   await mark(r, "approve button", approve);
   await click(r, approve, "Approve");
   const toast = p.getByText(/^Approved\./);
   await toast.waitFor();
   await p.getByRole("heading", { name: "Board" }).waitFor();
-  await mark(r, "approved toast", toast);
-  await sleep(3000);
+  await mark(r, "approve result", toast);
+  await sleep(4000);
   await finish(false, r);
 }
 
@@ -195,10 +209,14 @@ async function beat2() {
   for (const r of [a, b]) {
     await r.page.goto(`${BASE}/v/?view=needs`);
     await card(r.page).waitFor();
-    await card(r.page).evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await card(r.page).evaluate((e) => { e.scrollIntoView({ block: "start" }); window.scrollBy(0, -12); }); // card near the top, no scrolling after this
   }
-  await sleep(2500);
+  await sleep(1500);
+  for (const r of [a, b]) await mark(r, "before race", card(r.page));
+  await sleep(4000); // both phones show "1 left"
   const btn = (r: Rec) => card(r.page).getByRole("button", { name: /^Claim / });
+  for (const r of [a, b]) // freeze the card list: a poll would drop the sold-out card and its "All taken now" message
+    await r.ctx.route(/\/needs$/, (rt) => (rt.request().method() === "GET" ? rt.abort() : rt.fallback()));
   await Promise.all([a, b].map((r) => click(r, btn(r), "Claim")));
   const msg = (r: Rec) => r.page.getByText(/You're bringing|left now|All taken now/).first();
   await Promise.all([a, b].map((r) => msg(r).waitFor({ timeout: 20_000 })));
@@ -206,10 +224,13 @@ async function beat2() {
     const text = (await msg(r).innerText()).trim();
     r.notes.message = text;
     r.notes.won = text.startsWith("You're bringing");
-    await mark(r, r.notes.won ? "winner toast" : "loser message", msg(r));
   }
-  console.log("race:", `Aman ${a.notes.won ? "WON" : "lost"}, Riya ${b.notes.won ? "WON" : "lost"}; loser saw "${(a.notes.won ? b : a).notes.message}"`);
-  await sleep(3200);
+  const [win, lose] = a.notes.won ? [a, b] : [b, a];
+  await mark(win, "winner toast", msg(win));
+  await sleep(3600); // the loser zoom starts after the winner zoom has finished
+  await mark(lose, "loser message", card(lose.page));
+  console.log("race:", `Aman ${a.notes.won ? "WON" : "lost"}, Riya ${b.notes.won ? "WON" : "lost"}; loser saw "${lose.notes.message}"`);
+  await sleep(4400);
   await finish(false, a, b);
 }
 

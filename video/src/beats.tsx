@@ -6,7 +6,7 @@ export type Focus = {t: number; x: number; y: number; w: number; h: number; labe
 export type ClipMeta = {durationSec: number; pixelWidth?: number; viewport: {width: number; height: number}; clicks: {t: number; x: number; y: number}[]; focus: Focus[]};
 export type Meta = Record<string, ClipMeta>;
 type Box = {x: number; y: number; k: number}; // css px -> stage px: box.x + css * box.k
-type Item = {m: ClipMeta; box: Box};
+type Item = {m: ClipMeta; box: Box; id?: number};
 
 const FPS = 30;
 const ZOOM_FRAMES = 20 + 54 + 22; // in + hold + out, matches ZoomTo defaults
@@ -42,7 +42,7 @@ export const useMeta = (): Meta | null => {
 const startOf = (ms: ClipMeta[], beatSec: number) => {
   if (!ms.length) return 0;
   const dur = Math.min(...ms.map((m) => m.durationSec));
-  if (dur <= beatSec) return 0;
+  if (dur <= beatSec) return Math.max(0, Math.min(...ms.map((m) => m.clicks[0]?.t ?? 3)) - 3); // skip the empty form before the first click
   const t = Math.min(...ms.map((m) => m.focus[0]?.t ?? 2));
   return Math.min(Math.max(0, t - 2), dur - beatSec);
 };
@@ -51,14 +51,16 @@ const startOf = (ms: ClipMeta[], beatSec: number) => {
 const plan = (items: Item[], start: number, frames: number) => {
   const zooms: Zoom[] = [];
   let free = 0;
-  const foci = items.flatMap(({m, box}) => m.focus.map((f) => ({f, box}))).sort((a, b) => a.f.t - b.f.t);
-  for (const {f, box} of foci) {
+  const foci = items.flatMap(({m, box, id}) => m.focus.map((f) => ({f, box, id}))).sort((a, b) => a.f.t - b.f.t);
+  for (const {f, box, id} of foci) {
     const at = Math.max(Math.round((f.t - start) * FPS) - 8, free, 0);
-    if (f.t < start || at + ZOOM_FRAMES > frames) continue;
-    zooms.push({at, rect: {x: box.x + f.x * box.k, y: box.y + f.y * box.k, w: f.w * box.k, h: f.h * box.k}});
+    // skip a zoom that would start more than 0.7 s after its moment, or not fit in the beat
+    if (f.t < start || at + ZOOM_FRAMES > frames || at - (Math.round((f.t - start) * FPS) - 8) > 20) continue;
+    // meta focus x,y are the rect CENTER (css px)
+    zooms.push({at, rect: {x: box.x + (f.x - f.w / 2) * box.k, y: box.y + (f.y - f.h / 2) * box.k, w: f.w * box.k, h: f.h * box.k}, id});
     free = at + ZOOM_FRAMES + 8;
   }
-  const clicks = items.flatMap(({m, box}) => m.clicks.map((c) => ({x: box.x + c.x * box.k, y: box.y + c.y * box.k, at: Math.round((c.t - start) * FPS)}))).filter((c) => c.at >= 0 && c.at < frames);
+  const clicks = items.flatMap(({m, box, id}) => m.clicks.map((c) => ({x: box.x + c.x * box.k, y: box.y + c.y * box.k, at: Math.round((c.t - start) * FPS), id}))).filter((c) => c.at >= 0 && c.at < frames);
   return {zooms, clicks};
 };
 
@@ -81,12 +83,16 @@ const Clip: React.FC<{name: string; m?: ClipMeta; start: number}> = ({name, m, s
   );
 };
 
-const DesktopClip: React.FC<{name: string; m?: ClipMeta; frames: number; caption: string}> = ({name, m, frames, caption}) => {
+const DesktopClip: React.FC<{name: string; m?: ClipMeta; frames: number; caption: string; caption2?: string; from?: number}> = ({name, m, frames, caption, caption2, from}) => {
   const vp = m?.viewport ?? {width: 1440, height: 900};
   const k = 1200 / vp.width;
   const box = {x: 360, y: 150, k};
-  const start = m ? startOf([m], frames / FPS) : 0;
+  const start = from ?? (m ? startOf([m], frames / FPS) : 0);
   const {zooms, clicks} = m ? plan([{m, box}], start, frames) : {zooms: [], clicks: []};
+  // second caption switches in at the focus labelled "deadline corrected"; without it, one caption
+  const sw = caption2 && m?.focus.find((f) => f.label === "deadline corrected");
+  const swAt = sw ? Math.round((sw.t - start) * FPS) : 0;
+  const two = sw && swAt > 30 && swAt < frames - 45;
   return (
     <AbsoluteFill>
       <ZoomTo zooms={zooms} maxZoom={maxZoomOf(m, 1200)}>
@@ -95,12 +101,13 @@ const DesktopClip: React.FC<{name: string; m?: ClipMeta; frames: number; caption
         </Window>
         {clicks.map((c, i) => <ClickRing key={i} {...c} />)}
       </ZoomTo>
-      <Caption at={6} dur={frames - 6}>{caption}</Caption>
+      <Caption at={6} dur={two ? swAt - 6 : frames - 6}>{caption}</Caption>
+      {two && <Caption at={swAt} dur={frames - swAt}>{caption2}</Caption>}
     </AbsoluteFill>
   );
 };
 
-type Part = {name: string; frames: number; caption: string};
+type Part = {name: string; frames: number; caption: string; caption2?: string; from?: number}; // from: clip second to start at
 
 /** Desktop clips in sequence (cross-faded), then an optional 8 s console slot. */
 export const ClipBeat: React.FC<{meta: Meta; label: string; parts: Part[]; slot?: {n: 1 | 2; what: string}}> = ({meta, label, parts, slot}) => {
@@ -111,8 +118,8 @@ export const ClipBeat: React.FC<{meta: Meta; label: string; parts: Part[]; slot?
         const from = at;
         at += p.frames;
         return (
-          <Sequence key={p.name} from={from} durationInFrames={p.frames}>
-            <Fade edge={9}><DesktopClip name={p.name} m={meta[p.name]} frames={p.frames} caption={p.caption} /></Fade>
+          <Sequence key={p.name + (p.from ?? "")} from={from} durationInFrames={p.frames}>
+            <Fade edge={9}><DesktopClip name={p.name} m={meta[p.name]} frames={p.frames} caption={p.caption} caption2={p.caption2} from={p.from} /></Fade>
           </Sequence>
         );
       })}
@@ -126,25 +133,28 @@ export const ClipBeat: React.FC<{meta: Meta; label: string; parts: Part[]; slot?
   );
 };
 
-/** Two phones side by side; zooms visit the focus boxes of both, one at a time. */
+/** Two phones side by side. Zooms happen inside each phone's own screen (so both stay fully visible), one at a time across both. */
 export const PhonesBeat: React.FC<{meta: Meta}> = ({meta}) => {
   const {durationInFrames: frames} = useVideoConfig();
   const names = ["beat2-phone-a", "beat2-phone-b"];
   const xs = [521, 1020];
   const ms = names.map((n) => meta[n]);
-  const start = startOf(ms.filter(Boolean), frames / FPS);
-  const boxes = ms.map((m, i) => ({x: xs[i] + 14, y: 124, k: 351 / (m?.viewport.width ?? 390)}));
-  const {zooms, clicks} = plan(ms.flatMap((m, i) => (m ? [{m, box: boxes[i]}] : [])), start, frames);
+  // start 6 s before the claim click; "before race" marks stay un-zoomed
+  const start = Math.max(0, Math.min(...ms.map((m) => m?.clicks[0]?.t ?? 9)) - 6);
+  const k = 351 / 390;
+  const h = Math.round(844 * k);
+  const box = (m?: ClipMeta) => ({x: 0, y: 0, k: 351 / (m?.viewport.width ?? 390)}); // screen-local coordinates
+  const {zooms, clicks} = plan(ms.flatMap((m, i) => (m ? [{m: {...m, focus: m.focus.filter((f) => f.label !== "before race")}, box: box(m), id: i}] : [])), start, frames);
   return (
     <AbsoluteFill>
-      <ZoomTo zooms={zooms} maxZoom={Math.min(...ms.map((m) => maxZoomOf(m, 351)))}>
-        {names.map((n, i) => (
-          <Phone key={n} x={xs[i]} y={110} width={351} height={Math.round((ms[i]?.viewport.height ?? 844) * boxes[i].k)}>
+      {names.map((n, i) => (
+        <Phone key={n} x={xs[i]} y={120} width={351} height={h}>
+          <ZoomTo zooms={zooms.filter((z) => z.id === i)} maxZoom={maxZoomOf(ms[i], 351)} size={{w: 351, h}}>
             <Clip name={n} m={ms[i]} start={start} />
-          </Phone>
-        ))}
-        {clicks.map((c, i) => <ClickRing key={i} {...c} />)}
-      </ZoomTo>
+            {clicks.filter((c) => c.id === i).map((c, j) => <ClickRing key={j} {...c} />)}
+          </ZoomTo>
+        </Phone>
+      ))}
       <Caption at={6} dur={frames - 6}>No double claims.</Caption>
       <ServiceLabel>Amazon DynamoDB, conditional write</ServiceLabel>
     </AbsoluteFill>

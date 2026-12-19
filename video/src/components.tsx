@@ -23,14 +23,14 @@ export const Caption: React.FC<{at?: number; dur: number; children: React.ReactN
   const o = interpolate(f, [0, 15, dur - 15, dur], [0, 1, 1, 0], clamp);
   return (
     <div style={{position: "absolute", left: 0, right: 0, bottom: 84, textAlign: "center", fontFamily, fontWeight: 600, fontSize: 42, color: C.text, opacity: o, transform: `translateY(${(1 - o) * 14}px)`, textShadow: "0 2px 18px rgba(11,20,38,.9)"}}>
-      {children}
+      <span style={{display: "inline-block", background: "rgba(11,20,38,.82)", borderRadius: 18, padding: "8px 30px"}}>{children}</span>
     </div>
   );
 };
 
 /** Small top-right label naming the AWS service at work. */
 export const ServiceLabel: React.FC<{children: React.ReactNode}> = ({children}) => (
-  <div style={{position: "absolute", top: 52, right: 64, display: "flex", alignItems: "center", gap: 12, fontFamily, fontWeight: 600, fontSize: 24, color: C.muted, background: "rgba(11,20,38,.6)", border: `1px solid ${C.line}`, borderRadius: 999, padding: "10px 22px"}}>
+  <div style={{position: "absolute", top: 52, right: 64, display: "flex", alignItems: "center", gap: 12, fontFamily, fontWeight: 600, fontSize: 24, color: C.muted, background: "rgba(11,20,38,.92)", border: `1px solid ${C.line}`, borderRadius: 999, padding: "10px 22px"}}>
     <span style={{width: 10, height: 10, borderRadius: 5, background: C.amber}} />
     {children}
   </div>
@@ -53,12 +53,14 @@ export const Phone: React.FC<{x: number; y: number; width: number; height: numbe
   </div>
 );
 
-export type Zoom = {at: number; rect: Rect; hold?: number};
+export type Zoom = {at: number; rect: Rect; hold?: number; id?: number}; // id: which item the zoom belongs to
 const IN = 20; // 0.67 s
 const OUT = 22;
 
 /** Zooms the stage into rect (stage px), holds, eases back. Schedule zooms so they never overlap. */
-export const ZoomTo: React.FC<{zooms: Zoom[]; maxZoom?: number; children: React.ReactNode}> = ({zooms, maxZoom = 2.4, children}) => {
+/** size: the area being zoomed (default: the whole stage); rects are in that area's coordinates. */
+export const ZoomTo: React.FC<{zooms: Zoom[]; maxZoom?: number; size?: {w: number; h: number}; children: React.ReactNode}> = ({zooms, maxZoom = 2.4, size: area, children}) => {
+  const size = area ?? {w: W, h: H};
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   let p = 0;
@@ -73,9 +75,11 @@ export const ZoomTo: React.FC<{zooms: Zoom[]; maxZoom?: number; children: React.
   }
   let t = "none";
   if (z) {
-    const S = Math.min(maxZoom, Math.max(1, Math.min(W / (z.rect.w * 1.3), H / (z.rect.h * 1.3))));
+    const S = Math.min(maxZoom, Math.max(area ? 1.15 : 1, Math.min(size.w / (z.rect.w * 1.3), size.h / (z.rect.h * 1.3))));
     const s = 1 + (S - 1) * p;
-    t = `translate(${(W / 2 - S * (z.rect.x + z.rect.w / 2)) * p}px, ${(H / 2 - S * (z.rect.y + z.rect.h / 2)) * p}px) scale(${s})`;
+    // inside a bounded area (a phone screen) never pan past the content edge
+    const pan = (c: number, len: number) => (area ? Math.min(0, Math.max(len * (1 - S), len / 2 - S * c)) : len / 2 - S * c) * p;
+    t = `translate(${pan(z.rect.x + z.rect.w / 2, size.w)}px, ${pan(z.rect.y + z.rect.h / 2, size.h)}px) scale(${s})`;
   }
   return <AbsoluteFill style={{transformOrigin: "0 0", transform: t}}>{children}</AbsoluteFill>;
 };
