@@ -29,7 +29,6 @@ Parameters:
 
 Conditions:
   HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
-  AnyOrigin: !Equals [!Ref AllowedOrigin, "*"]
 
 Globals:
   Function:
@@ -93,10 +92,7 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
-        AllowOrigins: !If
-          - AnyOrigin
-          - ["*"]
-          - [!Ref AllowedOrigin, "http://localhost:3000"]
+        AllowOrigins: [!Ref AllowedOrigin, "http://localhost:3000"]
         AllowHeaders: [content-type, x-coordinator-key]
         AllowMethods: [GET, POST, OPTIONS]
       DefaultRouteSettings:
