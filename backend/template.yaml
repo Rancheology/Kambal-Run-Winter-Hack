@@ -7,6 +7,10 @@ Parameters:
     Type: String
     NoEcho: true
     MinLength: 16
+  WeatherApiKey:
+    Type: String
+    NoEcho: true
+    Default: ""
   AlertEmail:
     Type: String
     Default: ""
@@ -110,6 +114,7 @@ Resources:
           STATE_MACHINE_ARN: !Ref ClaimWindow
           COORDINATOR_KEY: !Ref CoordinatorKey
           SHELTERS_TOPIC_ARN: !Ref SheltersTopic
+          WEATHER_API_KEY: !Ref WeatherApiKey
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref Table
@@ -143,6 +148,9 @@ Resources:
         GetClaims:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /claims }
+        GetWeather:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /weather }
 
   IntakeFunction:
     Type: AWS::Serverless::Function

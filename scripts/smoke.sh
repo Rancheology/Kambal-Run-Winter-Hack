@@ -10,6 +10,8 @@ check() { # label expected method path [body]
 check "GET /shelters" 200 GET /shelters
 check "GET /needs" 200 GET /needs
 check "GET /uncovered" 200 GET /uncovered
+got=$(curl -s -o /dev/null -w '%{http_code}' "$api/weather")
+if [ "$got" = 200 ] || [ "$got" = 503 ]; then echo "PASS GET /weather ($got)"; else echo "FAIL GET /weather (want 200 or 503, got $got)"; fail=1; fi
 check "GET /claims no volunteer" 400 GET /claims
 check "POST /needs no key" 401 POST /needs '{}'
 check "POST /intake no key" 401 POST /intake '{}'

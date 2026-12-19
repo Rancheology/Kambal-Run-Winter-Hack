@@ -1,7 +1,9 @@
 import base64
 import json
 import os
-from datetime import datetime, timedelta
+import time
+import urllib.request
+from datetime import UTC, datetime, timedelta
 
 from boto3.dynamodb.conditions import Key
 from botocore.exceptions import BotoCoreError, ClientError
@@ -253,6 +255,35 @@ def get_claims(event, now):
     return ok(200, out)
 
 
+_WEATHER_URL = (
+    "https://api.openweathermap.org/data/2.5/weather"
+    "?lat=28.6139&lon=77.2090&units=metric&appid="
+)
+_weather = {"at": 0.0, "body": None}  # shortcut: per-container cache, fine for one city
+
+
+def get_weather(event, now):
+    if _weather["body"] and time.monotonic() - _weather["at"] < 600:
+        return ok(200, _weather["body"])
+    key = os.environ.get("WEATHER_API_KEY", "")
+    try:
+        if not key:
+            raise ValueError
+        with urllib.request.urlopen(_WEATHER_URL + key, timeout=3) as r:
+            d = json.load(r)
+        body = {
+            "city": "Delhi",
+            "tempC": round(d["main"]["temp"], 1),
+            "feelsLikeC": round(d["main"]["feels_like"], 1),
+            "description": d["weather"][0]["description"],
+            "updatedAt": datetime.fromtimestamp(d["dt"], UTC).isoformat(),
+        }
+    except Exception:  # noqa: BLE001 - any failure degrades to 503; never log URL or key
+        return error(503, "WEATHER_UNAVAILABLE", "Weather unavailable")
+    _weather.update(at=time.monotonic(), body=body)
+    return ok(200, body)
+
+
 ROUTES = {
     "GET /shelters": get_shelters,
     "POST /needs": post_needs,
@@ -261,6 +292,7 @@ ROUTES = {
     "POST /needs/{needId}/claims": post_claim,
     "POST /needs/{needId}/claims/{claimId}/delivered": post_delivered,
     "GET /claims": get_claims,
+    "GET /weather": get_weather,
 }
 
 
