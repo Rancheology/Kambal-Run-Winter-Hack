@@ -132,9 +132,9 @@ for (const [name, setup] of Object.entries(views)) {
 test.describe("v needs details", () => {
   test.beforeEach(async ({ page }) => { await views["v needs"](page); });
 
-  test("card is light, Claim is amber with dark text", async ({ page }) => {
+  test("card is dark, Claim is amber with dark text", async ({ page }) => {
     const title = await probe(page.getByRole("heading", { name: /Blankets/ }));
-    expect(lum(title.bg[3] > 0.99 ? title.bg : title.backdrop)).toBeGreaterThan(0.8);
+    expect(lum(title.bg[3] > 0.99 ? title.bg : title.backdrop)).toBeLessThan(0.1);
     const btn = await probe(page.getByRole("button", { name: /^Claim \d+/ }));
     const { h, s } = hsl(btn.bg);
     expect(h).toBeGreaterThanOrEqual(25);
@@ -151,7 +151,7 @@ test.describe("v needs details", () => {
   });
 
   test("keyboard focus ring on Claim (card) and nav link (navy)", async ({ page }) => {
-    for (const [target, backdropLight] of [[page.getByRole("button", { name: /^Claim \d+/ }), true], [page.getByRole("link", { name: "Open needs" }), false]] as const) {
+    for (const [target, backdropLight] of [[page.getByRole("button", { name: /^Claim \d+/ }), false], [page.getByRole("link", { name: "Open needs" }), false]] as const) {
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       let ok = false;
       for (let i = 0; i < 40 && !ok; i++) {
@@ -179,19 +179,19 @@ test.describe("other pages", () => {
     expect(ratio(btn.fg, btn.bg)).toBeGreaterThanOrEqual(4.5);
   });
 
-  test("board card is light and groups 8,000", async ({ page }) => {
+  test("board card is dark and groups 8,000", async ({ page }) => {
     await views["coordinator board"](page);
     const t = await probe(page.getByText(/Shelter B/).first());
-    expect(lum(t.bg[3] > 0.99 ? t.bg : t.backdrop)).toBeGreaterThan(0.8);
+    expect(lum(t.bg[3] > 0.99 ? t.bg : t.backdrop)).toBeLessThan(0.1);
     const text = await page.locator("body").innerText();
     expect(text).toContain("8,000");
     expect(text).not.toMatch(/\b8000\b/);
   });
 
-  test("uncovered: card is light, Hindi word in brackets", async ({ page }) => {
+  test("uncovered: card is dark, Hindi word in brackets", async ({ page }) => {
     await views.uncovered(page);
     const t = await probe(page.getByRole("heading", { name: "Shelter A (simulated)" }));
-    expect(lum(t.bg[3] > 0.99 ? t.bg : t.backdrop)).toBeGreaterThan(0.8);
+    expect(lum(t.bg[3] > 0.99 ? t.bg : t.backdrop)).toBeLessThan(0.1);
     await expect(page.getByText("(कंबल)").first()).toBeVisible();
     expect(await page.locator("body").innerText()).not.toMatch(/\b8000\b/);
   });

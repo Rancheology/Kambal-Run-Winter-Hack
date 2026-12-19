@@ -6,9 +6,11 @@ type Props = { icon: LucideIcon; text: string; actionLabel: string; actionHref: 
 
 export default function EmptyState({ icon: Icon, text, actionLabel, actionHref, onAction }: Props) {
   return (
-    <div className="card col-span-full flex flex-col items-center gap-3 p-6 text-center">
-      <Icon size={40} strokeWidth={1.5} className="text-text-muted" aria-hidden="true" />
-      <p>{text}</p>
+    <div className="card col-span-full flex flex-col items-center gap-3 p-8 text-center">
+      <span className="flex size-16 items-center justify-center rounded-full bg-primary/15">
+        <Icon size={32} strokeWidth={1.5} className="text-primary" aria-hidden="true" />
+      </span>
+      <p className="max-w-[32ch] text-lg">{text}</p>
       <Link
         href={actionHref}
         onClick={onAction}

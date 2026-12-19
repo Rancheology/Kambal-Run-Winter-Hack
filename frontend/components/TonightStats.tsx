@@ -11,11 +11,11 @@ export default function TonightStats({ needs, error }: { needs: Need[] | null; e
       <p className="mb-2 text-sm text-text-muted">
         {t ? "Blankets and warm clothes, tonight" : error ? "Couldn't load tonight's numbers. Retrying…" : "Loading tonight's numbers…"}
       </p>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard icon={Shirt} label="Needed" value={t?.needed ?? null} />
-        <StatCard icon={Footprints} label="On the way" value={t?.claimed ?? null} />
-        <StatCard icon={CheckCircle2} label="Delivered" value={t?.delivered ?? null} />
-        <StatCard icon={PackageOpen} label="Still uncovered" value={t?.uncovered ?? null} />
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
+        <StatCard icon={Shirt} label="Needed" value={t?.needed ?? null} color="text-primary" />
+        <StatCard icon={Footprints} label="On the way" value={t?.claimed ?? null} color="text-seg-way" />
+        <StatCard icon={CheckCircle2} label="Delivered" value={t?.delivered ?? null} color="text-seg-delivered" />
+        <StatCard icon={PackageOpen} label="Still uncovered" value={t?.uncovered ?? null} color="text-seg-needed" />
       </div>
     </section>
   );

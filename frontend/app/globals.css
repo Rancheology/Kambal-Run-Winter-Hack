@@ -1,50 +1,47 @@
 @import "tailwindcss";
 
 :root {
-  /* navy page; cards (.card / .bg-surface) re-scope the text tokens below */
+  /* navy page, slate cards; one token set everywhere */
   --bg: #0b1a30;
-  --surface: #fbf8f1;
-  --border: #2b3d5c;
-  --border-strong: #8196b8;
+  --surface: #1e293b;
+  --border: #334155;
+  --border-strong: #78879f;
   color-scheme: dark;
   --text: #f3efe6;
-  --text-muted: #a9b8d0;
+  --text-muted: #94a3b8;
   --primary: #f2a33a;
   --focus: #f2a33a;
   --on-primary: #1a1204;
-  --success: #6fd49a;
-  --warning-text: #f2c46b;
-  --warning-bg: #2e2410;
-  --danger: #f2928b;
-  --remaining: #d6d3ca;
-  --seg-delivered: #1e7a46;
-  --seg-way: #c77700;
-  --seg-needed: #8a8f99;
+  --success: #4ade80;
+  --warning-text: #fbbf24;
+  --warning-bg: #3a2c0e;
+  --danger: #f87171;
+  --remaining: #94a3b8;
+  /* number and bar colours: needed amber, on the way orange, delivered green, still needed red */
+  --seg-delivered: #4ade80;
+  --seg-way: #fb923c;
+  --seg-needed: #f87171;
 }
 
 @layer components {
-  .card,
-  .bg-surface {
-    --text: #14213a;
-    --text-muted: #4b566a;
-    --border: #d9d3c4;
-    --border-strong: #7a766c;
-    --success: #1e7a46;
-    --warning-text: #8a5a00;
-    --warning-bg: #fff4dc;
-    --danger: #b3261e;
-    color-scheme: light;
-    color: var(--text);
-  }
-  .card :focus-visible,
-  .bg-surface :focus-visible {
-    --focus: #14213a;
-  }
   .card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 1rem;
+    transition: box-shadow 200ms, border-color 200ms;
   }
+  .card:hover {
+    border-color: #475569;
+    box-shadow: inset 0 0 24px rgba(242, 163, 58, 0.1);
+  }
+  .live-dot {
+    animation: live-pulse 2s ease-out infinite;
+  }
+}
+
+@keyframes live-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6); }
+  100% { box-shadow: 0 0 0 8px rgba(74, 222, 128, 0); }
 }
 
 @theme inline {
@@ -108,11 +105,11 @@ textarea {
   }
 }
 
-/* home and /tonight break out of the 720px column on desktop */
+/* home and /tonight break out of the 720px column on desktop; the header uses the same width */
 @media (min-width: 768px) {
   .wide {
-    width: min(1040px, calc(100vw - 4rem));
+    width: min(1200px, calc(100vw - 4rem));
     /* margin, not transform: a transform would trap position:fixed children (Toast) */
-    margin-left: calc(50% - min(1040px, calc(100vw - 4rem)) / 2);
+    margin-left: calc(50% - min(1200px, calc(100vw - 4rem)) / 2);
   }
 }

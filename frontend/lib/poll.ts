@@ -1,5 +1,15 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+// Time of the last successful poll on this page, for the header's "updated Xs ago".
+let lastOk: number | null = null;
+const listeners = new Set<() => void>();
+export const useLastOk = () =>
+  useSyncExternalStore(
+    (cb) => (listeners.add(cb), () => void listeners.delete(cb)),
+    () => lastOk,
+    () => null,
+  );
 
 export function usePoll<T>(fetcher: () => Promise<T>, intervalMs = 5000) {
   const [data, setData] = useState<T | null>(null);
@@ -13,6 +23,8 @@ export function usePoll<T>(fetcher: () => Promise<T>, intervalMs = 5000) {
     try {
       setData(await ref.current());
       setError(null);
+      lastOk = Date.now();
+      listeners.forEach((l) => l());
     } catch (e) {
       setError(e);
     }

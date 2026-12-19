@@ -18,7 +18,7 @@ test.describe("home", () => {
   test("links, 44px targets, simulated note, no h-scroll", async ({ page }) => {
     await page.goto("/");
     for (const l of links) {
-      const a = page.getByRole("link", { name: l.name });
+      const a = page.getByRole("main").getByRole("link", { name: l.name });
       await expect(a).toBeVisible();
       await expect(a).toHaveAttribute("href", l.href);
       expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -31,8 +31,8 @@ test.describe("home", () => {
     await page.goto("/");
     // The header brand link is the first tab stop; skip stops until each target is reached, in order.
     for (const l of links) {
-      const a = page.getByRole("link", { name: l.name });
-      for (let i = 0; i < 6 && !(await a.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
+      const a = page.getByRole("main").getByRole("link", { name: l.name });
+      for (let i = 0; i < 12 && !(await a.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
       await expect(a).toBeFocused();
       const w = await a.evaluate((el) => parseFloat(getComputedStyle(el).outlineWidth));
       expect(w).toBeGreaterThanOrEqual(2);

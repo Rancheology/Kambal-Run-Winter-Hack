@@ -1,4 +1,6 @@
-import type { ClaimStatus, Need } from "./api";
+"use client";
+import { getNeeds, type ClaimStatus, type Need } from "./api";
+import { usePoll } from "./poll";
 
 export const fmt = (n: number) => (Number(n) || 0).toLocaleString("en-IN");
 
@@ -38,3 +40,6 @@ export function ago(iso?: string) {
   const m = Math.max(0, Math.floor((Date.now() - t) / 60000));
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`;
 }
+
+// One hook for every page that shows tonight's totals, so home and /tonight read the same data.
+export const useNeeds = () => usePoll(getNeeds);
