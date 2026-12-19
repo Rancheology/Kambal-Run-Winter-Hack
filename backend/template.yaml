@@ -171,6 +171,34 @@ Resources:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /intake }
 
+  SummaryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: summary.handler.handler
+      MemorySize: 1024
+      Timeout: 30
+      Layers: [!Ref AgentLayer]
+      Environment:
+        Variables:
+          MODEL_ID: !Ref ModelId
+          COORDINATOR_KEY: !Ref CoordinatorKey
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref Table
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt Table.Arn
+            - Effect: Allow
+              Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
+              Resource:
+                - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.nova-lite-v1:0
+                - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.nova-micro-v1:0
+      Events:
+        PostSummary:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /summary }
+
   ClaimStartFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -241,6 +269,14 @@ Resources:
     Properties:
       LogGroupName: !Sub /aws/lambda/${IntakeFunction}
       RetentionInDays: 7
+
+  SummaryFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${SummaryFunction}
+      RetentionInDays: 7
+      Tags:
+        - { Key: project, Value: kambal-run }
 
   ClaimStartFunctionLogGroup:
     Type: AWS::Logs::LogGroup
