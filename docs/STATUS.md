@@ -22,7 +22,18 @@ As of 2026-12-19 10:20 IST.
 
 ## Cost
 
-About 0.00 USD (0 INR). Budget `kambal-run`: 100 USD monthly.
+- Cost Explorer month-to-date (1–19 Dec 2026, UnblendedCost, credit-adjusted): about 0.00 USD.
+- Budget `kambal-run` (100 USD monthly, excluding credits), checked 19 Dec 2026: actual 96.07 USD (about 8,906 INR at 92.7 INR per USD), forecast 95.99 USD. The 50% and 80% alerts are in ALARM (fired); the 100% alert has not fired.
+- The earlier "about 0 USD" figure came from the credit-adjusted Cost Explorer number. Before credits, spend this month in this account is about 96 USD. Which services make up that 96 USD, and whether any of it predates this project in this account, has not been checked.
+- Per the hard limit, all AWS work that could add cost is stopped until the user decides.
+- Checked again before the deploy and the capture: budget actual 96.07 USD; the 100% alert has not fired.
+
+## Redesign (19 Dec 2026)
+
+- Done and committed on main: the navy theme, a new home page with live totals, a new public `/tonight` page, and the restyled `/v`, `/coordinator` and `/uncovered` pages. 277 Playwright tests pass at 360 px, 390 px and desktop, with axe checks, against a mocked API.
+- Deployed to Amplify (job 9, SUCCEED) after the user approved it despite the budget alert. All five pages return 200, the bundle points at the real API, and smoke.sh passes 10/10. The live site shows the new design.
+- Pending: fresh docs/media screenshots and clips. The live capture needs a data reset (scripts/reset.py), which auto mode blocked; it needs the user's approval. The screenshots in docs/media still show the old design.
+- docs/VIDEO.md updated for /tonight.
 
 ## Remaining (yours)
 

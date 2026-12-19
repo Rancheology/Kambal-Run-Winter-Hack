@@ -24,7 +24,7 @@ Raw clips are in `docs/media/` (see "Raw clips and capture" at the end). Shelter
 | 0:40-1:10 | Two phones side by side: both claim; one wins, one sees "Only 10 left now" | "Volunteers take part of a request. Two people tap at once, and DynamoDB lets exactly one have it." |
 | 1:10-1:35 | A claim's timer runs out; it reopens; the email arrives | "If nobody shows up, Step Functions puts the blankets back on the board and tells the coordinator." |
 | 1:35-1:50 | Volunteer taps Delivered; progress bar turns green | "When they deliver, it counts once." |
-| 1:50-2:10 | Uncovered tonight screen | "The coordinator sees which shelters are still short and how long they have." |
+| 1:50-2:10 | Uncovered tonight screen, then the public `/tonight` overview | "The coordinator sees which shelters are still short and how long they have. Anyone can watch tonight live, and volunteers show by first name only." |
 | 2:10-2:35 | Architecture diagram; `race.py` output | "All serverless on AWS. 20 claims at once: 6 won, 14 refused, zero double counts." |
 | 2:35-2:55 | Night summary (if built), then the honest line | "The shelters here are simulated. Next, I want to try this with a real coordinator." |
 
@@ -69,6 +69,8 @@ The race numbers in the last rows must match your deployed `race.py` output. Che
 
 - Seed state: after the claims above, so some needs are partly covered.
 - URL: `https://main.d1cdsx4i5fok61.amplifyapp.com/uncovered/`.
+- Then open `https://main.d1cdsx4i5fok61.amplifyapp.com/tonight/` (no passcode). It shows four totals (needed, claimed, delivered, still uncovered) in Indian digit grouping, one row per shelter with a segmented bar (delivered, on the way, still needed) and a countdown, and a feed of the latest claims. It refreshes every 5 seconds. A desktop-width window shows it best.
+- Seed state: after the claims above, so the bars and feed have data.
 
 ### 2:10-2:35 Architecture and race proof
 
@@ -90,7 +92,7 @@ The race numbers in the last rows must match your deployed `race.py` output. Che
 
 `docs/media/` holds the raw screenshots and clips:
 
-- Screenshots: `home.png`, `v-join.png`, `v-needs.png`, `v-mine.png`, `c-passcode.png`, `c-intake-drafts.png`, `c-board.png`, `c-summary.png`, `uncovered.png`.
+- Screenshots: `home.png`, `v-join.png`, `v-needs.png`, `v-mine.png`, `c-passcode.png`, `c-intake-drafts.png`, `c-board.png`, `c-summary.png`, `uncovered.png`, `tonight.png` and `tonight-desktop.png` (1280 px wide).
 - Clips: `01-intake-approve.webm`, `02a-phone-a.webm`, `02b-phone-b.webm`, `03-lapse-reopen.webm`, `04-delivered.webm`, `05-uncovered.webm`.
 
 To capture them again, reset the data first, then run from `frontend/`:
@@ -98,6 +100,10 @@ To capture them again, reset the data first, then run from `frontend/`:
 ```bash
 BASE_URL=https://main.d1cdsx4i5fok61.amplifyapp.com KR_KEY="$(cat ../.secrets/coordinator-passcode.txt)" OUT=../docs/media npx playwright test -c media/playwright.config.ts
 ```
+
+The capture takes `home.png`, `tonight.png`, `tonight-desktop.png` and `c-summary.png` after the demo claims, so they show real numbers.
+
+After capturing, run the reset command again so the demo starts clean.
 
 ## Recording tips
 

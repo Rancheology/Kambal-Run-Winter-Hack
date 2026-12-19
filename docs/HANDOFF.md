@@ -31,6 +31,7 @@ Test results:
   - Volunteer view: `/v/`
   - Coordinator view: `/coordinator/`
   - Uncovered view: `/uncovered/`
+  - Public overview: `/tonight/` (public, read-only)
 - API: https://kbywwelx66.execute-api.ap-southeast-2.amazonaws.com
 - Region: ap-southeast-2
 - CloudFormation stack: `kambal-run`
@@ -40,6 +41,8 @@ Secrets are not in this repo. The coordinator passcode is in `.secrets/coordinat
 
 ## 3. What you must do
 
+- [ ] Decide on the budget alert: the `kambal-run` budget (excluding credits) shows 96.07 USD with the 50% and 80% alerts fired. Check which services make it up (Cost Explorer, by service, with credits excluded). Then either approve the frontend redeploy (static Amplify hosting, well under 1 USD) or tear down.
+- [ ] Refresh docs/media: approve or run the data reset, then run the capture command in docs/VIDEO.md ('Raw clips and capture'), then reset again. The current screenshots show the old design.
 - [ ] Email: you already confirmed both SNS subscriptions (alerts and shelters) for your new address. Nothing more is needed there.
 - [ ] Old address: its pending subscription on the alerts topic receives nothing. SNS removes it after 3 days.
 - [ ] Budget: delete the `kambal-run` budget in the first AWS account you used. That is the account your Organization's policy blocked. The budget still alerts your old address.
@@ -65,7 +68,9 @@ Secrets are not in this repo. The coordinator passcode is in `.secrets/coordinat
 
 ## 5. Cost and teardown
 
-- Cost so far: about 0.00 USD (0 INR, at 92.7 INR per USD).
+- Budget `kambal-run` (100 USD monthly, excluding credits), checked 19 Dec 2026: actual 96.07 USD (about 8,906 INR at 92.7 INR per USD), forecast 95.99 USD.
+- The 50% and 80% alerts are in ALARM (fired). The 100% alert has not fired.
+- Cost Explorer's credit-adjusted month-to-date shows about 0.00 USD. Before credits, this month is about 96 USD. The services behind it, and whether any predates this project, are not yet checked.
 - Cost Explorer lags about a day.
 - Bedrock, Lambda, DynamoDB, Step Functions and SNS usage in this run was tiny.
 - Budget `kambal-run`: 100 USD monthly, excluding credits. Alerts go out at 50, 80 and 100 percent.
