@@ -72,7 +72,7 @@ test("3 home and /tonight show the same totals, also after client-side navigatio
   await mockVol(page, { needs: totalsNeeds() });
   await page.goto("/");
   await expect.poll(() => statVals(page)).toEqual(WANT);
-  await page.getByRole("link", { name: "Tonight", exact: true }).first().click();
+  await page.getByRole("link", { name: "Tonight (Live)", exact: true }).first().click();
   await expect(page).toHaveURL(/\/tonight/);
   await expect.poll(() => statVals(page)).toEqual(WANT);
   await page.getByRole("link", { name: "Kambal Run" }).click();
@@ -127,7 +127,7 @@ test("6 stat colours by meaning; count-up ends on the en-IN total", async ({ pag
 
 test("7 header nav, aria-current, Live text", async ({ page }) => {
   await mockVol(page, { needs: totalsNeeds() });
-  const links = [["Tonight", "/tonight"], ["Volunteer", "/v"], ["Coordinator", "/coordinator"], ["Uncovered", "/uncovered"]];
+  const links = [["Tonight (Live)", "/tonight"], ["Volunteer", "/v"], ["Coordinator", "/coordinator"], ["Uncovered", "/uncovered"]];
   for (const [label, href] of links) {
     await page.goto(href + "/");
     const nav = page.getByRole("navigation", { name: "Main" });
@@ -137,7 +137,7 @@ test("7 header nav, aria-current, Live text", async ({ page }) => {
     await expect(nav.locator("[aria-current=page]")).toHaveCount(1);
   }
   await page.goto("/tonight/");
-  await expect(page.getByText(/^Live, updated \d+s ago$/)).toBeVisible();
+  await expect(page.getByText(/^Updated \d+s ago$/)).toBeVisible();
 });
 
 for (const path of ["/", "/tonight/", "/v/", "/coordinator/", "/uncovered/"])

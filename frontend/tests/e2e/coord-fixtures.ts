@@ -66,6 +66,7 @@ export async function mockApi(page: Page, opts: Opts = {}) {
     const path = new URL(req.url()).pathname;
     const key = req.headers()["x-coordinator-key"];
     if (key !== undefined) mock.keys.push(key);
+    if (req.method() === "GET" && path === "/weather") return json(route, 200, { city: "Delhi", tempC: 4.2, feelsLikeC: 1.8, description: "haze", updatedAt: new Date().toISOString() });
     if (req.method() === "GET" && path === "/shelters") return json(route, 200, shelters);
     if (req.method() === "GET" && path === "/needs") return json(route, 200, opts.needs ?? []);
     if (req.method() === "GET" && path === "/uncovered") return json(route, 200, opts.uncovered ?? []);

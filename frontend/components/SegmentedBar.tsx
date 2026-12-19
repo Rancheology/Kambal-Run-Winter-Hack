@@ -7,7 +7,7 @@ export default function SegmentedBar({ delivered, pending, remaining }: { delive
     <div
       role="img"
       aria-label={`${delivered} delivered, ${pending} on the way, ${remaining} still needed`}
-      className="flex h-3 w-full overflow-hidden rounded-full bg-bg ring-1 ring-border-strong"
+      className="flex h-2.5 w-full overflow-hidden rounded-full bg-bg ring-1 ring-border-strong"
     >
       {seg(delivered, "bg-seg-delivered")}
       {seg(pending, "bg-seg-way")}

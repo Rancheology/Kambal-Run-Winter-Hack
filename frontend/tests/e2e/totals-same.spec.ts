@@ -12,7 +12,7 @@ test("home and /tonight show identical totals", async ({ page }) => {
   };
   await page.goto("/");
   const home = await read();
-  await page.getByRole("main").getByRole("link", { name: "See tonight live" }).click(); // client navigation
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Tonight (Live)" }).click(); // client navigation
   await expect(page.getByRole("heading", { name: "Tonight", exact: true })).toBeVisible();
   expect(await read()).toBe(home);
 });
