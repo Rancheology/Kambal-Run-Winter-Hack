@@ -46,7 +46,7 @@ export type DraftNeed = {
   itemLabel: string;
   quantity: number | null;
   forWhom: string | null;
-  deadline: string;
+  deadline: string | null;
   confidence: Confidence;
 };
 
@@ -94,8 +94,7 @@ export const intake = (key: string, shelterId: string, text: string) =>
   call<IntakeResponse>("POST", "/intake", { shelterId, text }, key);
 export const approveNeeds = (key: string, draftId: string, needs: ApprovedNeed[]) =>
   call<{ needs: Need[] }>("POST", "/needs", { draftId, needs }, key);
-export const getNeeds = (night?: string) =>
-  call<Need[]>("GET", night ? `/needs?night=${encodeURIComponent(night)}` : "/needs");
+export const getNeeds = () => call<Need[]>("GET", "/needs");
 export const getUncovered = () => call<UncoveredShelter[]>("GET", "/uncovered");
 export const claim = (needId: string, volunteerId: string, volunteerName: string, qty: number) =>
   call<{ claim: Claim; need: Need }>("POST", `/needs/${needId}/claims`, { volunteerId, volunteerName, qty });
@@ -110,5 +109,5 @@ export type SummaryFacts = {
   claimsLapsed: number;
   requestsMissed: number;
 };
-export const summary = (key: string, night?: string) =>
-  call<{ text: string; facts: SummaryFacts }>("POST", "/summary", { night }, key);
+export const summary = (key: string) =>
+  call<{ text: string; facts: SummaryFacts }>("POST", "/summary", {}, key);

@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Inbox } from "lucide-react";
 import DraftCard from "@/components/DraftCard";
 import EmptyState from "@/components/EmptyState";
@@ -44,9 +44,15 @@ const blank = (): DraftNeed => ({
   deadline: "",
   confidence: "low",
 });
+// history API instead of the router: a soft navigation fetches RSC files that can 404 and fall back to a racing hard navigation
+const goView = (id: string) => (e?: React.MouseEvent) => {
+  if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) return; // let the browser open a new tab
+  e?.preventDefault();
+  window.history.pushState(null, "", `/coordinator/?view=${id}`);
+};
 const valid = (n: DraftNeed) =>
   n.itemLabel.trim() !== "" &&
-  n.deadline !== "" &&
+  n.deadline != null && n.deadline !== "" &&
   Number.isInteger(n.quantity) &&
   n.quantity! >= 1 &&
   n.quantity! <= 500;
@@ -191,7 +197,7 @@ function Intake({
         itemLabel: n.itemLabel.trim(),
         quantity: n.quantity!,
         forWhom: n.forWhom,
-        deadline: n.deadline,
+        deadline: n.deadline!,
       }));
       await approveNeeds(k, draft.draftId, needs);
       onApproved(needs.length);
@@ -360,6 +366,7 @@ function Board() {
         text="No requests yet tonight. Paste one to start."
         actionLabel="Go to intake"
         actionHref="/coordinator/?view=intake"
+        onAction={goView("intake")}
       />
     );
   return (
@@ -480,7 +487,6 @@ function Summary({ k, onAuth }: { k: string; onAuth: () => void }) {
 }
 
 function Coordinator() {
-  const router = useRouter();
   const v = useSearchParams().get("view");
   const view = v === "board" || v === "summary" ? v : "intake";
   const [key, setKey] = useState<string | null | undefined>(undefined); // undefined until mounted
@@ -493,7 +499,6 @@ function Coordinator() {
     queueMicrotask(() => setKey(sessionStorage.getItem(STORE)));
   }, []);
 
-  const to = (v: string) => router.push(`/coordinator/?view=${v}`);
   const signOut = () => {
     sessionStorage.removeItem(STORE);
     setKey(null);
@@ -510,7 +515,7 @@ function Coordinator() {
             sessionStorage.setItem(STORE, k);
             setKey(k);
             setAuthError("");
-            to("intake");
+            goView("intake")();
           }}
         />
       ) : (
@@ -520,17 +525,21 @@ function Coordinator() {
               ["Intake", "/coordinator/?view=intake", view === "intake"],
               ["Board", "/coordinator/?view=board", view === "board"],
               ["Summary", "/coordinator/?view=summary", view === "summary"],
-              ["Uncovered", "/uncovered/", false],
-            ].map(([label, href, on]) => (
-              <Link
-                key={href as string}
-                href={href as string}
-                aria-current={on ? "page" : undefined}
-                className={`flex min-h-11 items-center rounded-lg border px-4 ${on ? "border-primary bg-primary font-semibold text-on-primary" : "border-border-strong bg-surface"}`}
-              >
-                {label}
-              </Link>
-            ))}
+              ["Uncovered", "/uncovered/", undefined],
+            ].map(([label, href, on]) => {
+              const Tag = on === undefined ? Link : "a"; // Uncovered is another page: keep the router link
+              return (
+                <Tag
+                  key={href as string}
+                  href={href as string}
+                  onClick={on === undefined ? undefined : goView((href as string).split("=")[1])}
+                  aria-current={on ? "page" : undefined}
+                  className={`flex min-h-11 items-center rounded-lg border px-4 ${on ? "border-primary bg-primary font-semibold text-on-primary" : "border-border-strong bg-surface"}`}
+                >
+                  {label}
+                </Tag>
+              );
+            })}
           </nav>
           {view === "intake" ? (
             <Intake
@@ -538,7 +547,7 @@ function Coordinator() {
               onAuth={signOut}
               onApproved={(n) => {
                 setToast(`Approved. ${n} request(s) are live.`);
-                to("board");
+                goView("board")();
               }}
             />
           ) : view === "summary" ? (

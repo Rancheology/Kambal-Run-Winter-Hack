@@ -61,7 +61,7 @@ export default function DraftCard({ id, draft, onChange, manual }: Props) {
           id={`${id}-deadline`}
           type="datetime-local"
           className={`${input} tabular-nums`}
-          value={draft.deadline.slice(0, 16)}
+          value={(draft.deadline ?? "").slice(0, 16)}
           onChange={(e) => e.target.value && set({ deadline: `${e.target.value}:00+05:30` })}
         />,
       )}
