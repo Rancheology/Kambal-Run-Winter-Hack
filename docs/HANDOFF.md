@@ -65,13 +65,12 @@ Secrets are not in this repo. The coordinator passcode is in `.secrets/coordinat
 
 ## 5. Cost and teardown
 
-- Budget `kambal-run` (100 USD monthly, excluding credits), checked 19 Dec 2026: actual 96.07 USD (about 8,906 INR at 92.7 INR per USD), forecast 95.99 USD.
-- The 50% and 80% alerts are in ALARM (fired). The 100% alert has not fired.
-- Cost Explorer's credit-adjusted month-to-date shows about 0.00 USD. Before credits, this month is about 96 USD. The services behind it, and whether any predates this project, are not yet checked.
+- Cost figures are as of 19 Dec 2026, the last check. A fresh check on 20 Dec failed because the AWS sign-in had expired.
+- Before credits: the `kambal-run` budget shows 96.07 USD spent this month (about 8,906 INR at 92.7 INR per USD).
+- After credits: Cost Explorer shows about 0.00 USD month-to-date, so the credits cover it.
+- Spending ceiling: 140 USD (raised by the user from 100). The AWS budget `kambal-run` is still set to 100 USD monthly (excluding credits), with alerts at 50, 80 and 100 percent. The 50% and 80% alerts have fired; 100% had not as of 19 Dec. Raise the budget to 140 USD in the Billing console if you want the alerts to match.
+- Not checked: which services make up the 96 USD before credits, and whether any of it predates this project. The project's own usage (Bedrock, Lambda, DynamoDB, Step Functions, SNS, Amplify) was tiny.
 - Cost Explorer lags about a day.
-- Bedrock, Lambda, DynamoDB, Step Functions and SNS usage in this run was tiny.
-- Budget `kambal-run`: 100 USD monthly, excluding credits. Alerts go out at 50, 80 and 100 percent.
-- The user raised the spending ceiling to 140 USD. The AWS budget is still set to 100 USD.
 
 Teardown, when the project is over:
 
