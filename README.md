@@ -10,7 +10,7 @@ All shelters and volunteers in this project are simulated, and labelled "(simula
 
 ## The problem
 
-Every winter, night shelters ask for blankets and warm clothes in WhatsApp messages. Volunteers answer in a group chat, and nobody knows what is already covered. **TODO (you):** add one sourced number with a link.
+Every winter, night shelters ask for blankets and warm clothes in WhatsApp messages. Volunteers answer in a group chat, and nobody knows what is already covered.
 
 ## How it works
 
