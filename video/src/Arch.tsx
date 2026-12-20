@@ -15,9 +15,9 @@ const NODES: [string, string, number, number][] = [
   ["Amazon SNS", "Alerts", 1660, 700],
 ];
 const EDGES = [[0, 1], [1, 2], [2, 3], [2, 4], [4, 5], [5, 6]];
-const T0 = 40;
-const STEP = 55;
-const litAt = (i: number) => T0 + (i > 3 ? i - 1 : i) * STEP; // Bedrock and DynamoDB are alternatives at the same step
+// frame each node starts lighting: its name is spoken 0.2 s after it turns amber (placed voice-over, final mix); Bedrock and DynamoDB are alternatives at the same step
+const LIT = [117, 213, 255, 311, 311, 420, 487];
+const litAt = (i: number) => LIT[i];
 const clamp = {extrapolateLeft: "clamp", extrapolateRight: "clamp"} as const;
 
 export const Arch = () => {
