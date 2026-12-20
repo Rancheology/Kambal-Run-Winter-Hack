@@ -1,6 +1,6 @@
 # Kambal Run: handoff
 
-As of Sat 19 Dec 2026, 10:20 IST.
+As of Sun 20 Dec 2026: submitted.
 
 ## 1. What was built and what works
 
@@ -41,21 +41,18 @@ Secrets are not in this repo. The coordinator passcode is in `.secrets/coordinat
 
 ## 3. What you must do
 
-- [ ] Decide on the budget alert: the `kambal-run` budget (excluding credits) shows 96.07 USD with the 50% and 80% alerts fired. Check which services make it up (Cost Explorer, by service, with credits excluded). Then either approve the frontend redeploy (static Amplify hosting, well under 1 USD) or tear down.
-- [ ] Refresh docs/media: approve or run the data reset, then run the capture command in docs/VIDEO.md ('Raw clips and capture'), then reset again. The current screenshots show the old design.
-- [ ] Email: you already confirmed both SNS subscriptions (alerts and shelters) for your new address. Nothing more is needed there.
-- [ ] Old address: its pending subscription on the alerts topic receives nothing. SNS removes it after 3 days.
+- [x] Decide on the budget alert: you chose to deploy anyway.
+- [x] Refresh docs/media: superseded by the final video. The media in docs/media is older design.
+- [x] Email: both SNS subscriptions confirmed for your new address.
+- [x] Old address: SNS removes its pending subscription on its own. Nothing to do.
 - [ ] Budget: delete the `kambal-run` budget in the first AWS account you used. That is the account your Organization's policy blocked. The budget still alerts your old address.
-- [ ] Read `README.md` and `docs/WRITEUP.md`.
-- [ ] README: fill the one `TODO (you)`. Add one sourced number, with a link.
-- [ ] Video: record and edit it with `docs/VIDEO.md`. Use the raw clips and screenshots in `docs/media/`. Run the reset command in `docs/VIDEO.md` before each take.
-- [ ] GitHub: no repo exists yet, because the GitHub CLI (`gh`) is not installed. To publish:
-  1. Create a repo named `kambal-run`.
-  2. Run `git remote add origin <url>`, then `git push -u origin main`.
-  3. Make the repo public. The submission needs a public repo.
-  - Commits carry the git user email you set. That email becomes public with the repo.
+- [x] Read `README.md` and `docs/WRITEUP.md`.
+- [x] README: TODO removed.
+- [x] Video: recorded, synced and uploaded as an unlisted video.
+- [x] GitHub: public repo https://github.com/Rancheology/Kambal-Run-Winter-Hack, main pushed.
   - Do not commit `PROMPT.txt`. It has your email in an uncommitted edit.
-- [ ] Submit the form by Sunday 20 December 2026, 9 PM IST. The form closes at midnight IST.
+- [x] Submit the form: submitted 20 Dec 2026.
+- [ ] After judging: tear down (section 5).
 
 ## 4. Cut or unverified
 
@@ -74,6 +71,7 @@ Secrets are not in this repo. The coordinator passcode is in `.secrets/coordinat
 - Cost Explorer lags about a day.
 - Bedrock, Lambda, DynamoDB, Step Functions and SNS usage in this run was tiny.
 - Budget `kambal-run`: 100 USD monthly, excluding credits. Alerts go out at 50, 80 and 100 percent.
+- The user raised the spending ceiling to 140 USD. The AWS budget is still set to 100 USD.
 
 Teardown, when the project is over:
 

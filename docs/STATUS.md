@@ -1,6 +1,6 @@
 # Status
 
-As of 2026-12-19, after the click-speed fix, the demo video draft is rendered. The click-speed fix is live (Amplify job 12); next is the user's review of the draft, voiceover and console shots, then submission.
+As of 2026-12-20: submitted. The user uploaded the demo video (unlisted) and submitted the form; the repo is public. Nothing left to build; keep the app live until judging ends, then tear down (docs/HANDOFF.md, section 5).
 
 ## Milestones
 
@@ -45,7 +45,7 @@ As of 2026-12-19, after the click-speed fix, the demo video draft is rendered. T
 
 ## Remaining (yours)
 
-See `docs/HANDOFF.md`, section 3: delete the budget in the first AWS account, fill the README TODO, record the video, push a public repo, submit by 20 Dec 2026, 9 PM IST.
+After judging, delete the budget in the first AWS account, and tear down the stack, the Amplify app and the budget per `docs/HANDOFF.md`, section 5.
 
 ## Problems
 
@@ -79,4 +79,15 @@ None open. Known limits: `docs/HANDOFF.md`, section 4.
 - Live clips are in video/clips/ (gitignored), recorded live on 19 Dec.
 - Demo data was reset at the end. The seeded deadlines are this evening's, so run scripts/reset.py again before any further live recording.
 - Budget: 96.07 of 100 USD excluding credits. The 50% and 80% alerts are in ALARM; 100% is OK.
-- Open: the user to record the voiceover and console shots, and to review and edit the draft. Known weak spots: phone zooms are subtle (about 1.15x), and still frames hold at the ends of beats 1 and 2 for about 8-14 s.
+- Done: the final video with voice-over and music is video/out/kambal-run-final.mp4 (see Submitted).
+
+## Submitted (20 Dec 2026)
+
+- The user submitted the AWS Winter Hacks form and uploaded the demo video as an unlisted video.
+- Public repo: https://github.com/Rancheology/Kambal-Run-Winter-Hack, with main pushed (last commit 81d2daf, which removed the README TODO).
+- Final video: video/out/kambal-run-final.mp4, 2:45, 1920x1080, with the user's voice-over synced to the on-screen text plus background music, at -14.1 LUFS. Local and gitignored.
+- Built by video/sync/ (transcribe.py with local faster-whisper, sync_vo.py, final_mix.py). The architecture node timing in video/src/Arch.tsx is matched to the narration.
+- The console shot slots show the user's Step Functions and DynamoDB console screenshots.
+- Spending ceiling raised to 140 USD by the user. The AWS `kambal-run` budget is still set to 100 USD; spend shows 96.07 USD excluding credits.
+- Live demo data is deliberately left as it is (needs past their deadlines, to show the past-deadline and uncovered states). Do not reset it.
+- The app stays live until judging ends.
